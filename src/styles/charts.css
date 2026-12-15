@@ -1,0 +1,1255 @@
+/* ==========================================================================
+   星籍 Astral Archive — Shell, Opening Ceremony, Charts & Inspector Styles
+   ========================================================================== */
+
+/* Ambient Starfield Canvas */
+.starfield-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   Opening Ceremony (首次使用體驗)
+   ========================================================================== */
+
+.ceremony-stage {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(320px, 1.15fr) minmax(340px, 470px);
+  align-items: center;
+  gap: 48px;
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 40px 36px;
+  transition: opacity 720ms var(--ease-celestial), transform 720ms var(--ease-celestial);
+}
+
+.ceremony-stage.is-launching {
+  opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
+}
+
+.ceremony-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.armillary-wrap {
+  position: relative;
+  width: min(520px, 100%);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 900ms var(--ease-celestial);
+}
+
+.armillary-wrap.is-igniting {
+  transform: scale(1.16) rotate(18deg);
+}
+
+.armillary-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 36px rgba(223, 196, 141, 0.08));
+}
+
+.armillary-ring-cw {
+  transform-origin: 250px 250px;
+  animation: slowRotateCW 140s linear infinite;
+}
+
+.armillary-ring-ccw {
+  transform-origin: 250px 250px;
+  animation: slowRotateCCW 190s linear infinite;
+}
+
+.armillary-ring-inner {
+  transform-origin: 250px 250px;
+  animation: slowRotateCW 95s linear infinite;
+}
+
+.armillary-wrap.is-igniting .armillary-ring-cw,
+.armillary-wrap.is-igniting .armillary-ring-ccw,
+.armillary-wrap.is-igniting .armillary-ring-inner {
+  animation-duration: 2.2s;
+}
+
+.ceremony-caption {
+  text-align: center;
+  margin-top: -10px;
+  max-width: 480px;
+}
+
+.ceremony-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 12px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.6vw, 42px);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ink-ivory);
+  margin: 8px 0 6px;
+  line-height: 1.18;
+}
+
+.ceremony-brand-en {
+  white-space: nowrap;
+}
+
+.ceremony-subtitle {
+  font-family: var(--font-serif-zh);
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  color: var(--gold-champagne);
+  margin: 0 0 12px;
+}
+
+.ceremony-desc {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin: 0;
+  line-height: 1.85;
+  text-wrap: balance;
+}
+
+.ceremony-ledger {
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ledger-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ledger-title {
+  font-family: var(--font-serif-zh);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin: 0;
+  color: var(--ink-ivory);
+}
+
+.ledger-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.city-dropdown-wrap {
+  position: relative;
+}
+
+.city-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--bg-folio-elevated);
+  border: 1px solid var(--brass-hairline-mid);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  z-index: 30;
+}
+
+.city-option {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(223, 196, 141, 0.08);
+  color: var(--ink-ivory);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.city-option:hover {
+  background: rgba(223, 196, 141, 0.12);
+}
+
+.city-option-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.sample-profiles-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.ceremony-notice {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(211, 156, 100, 0.32);
+  background: rgba(211, 156, 100, 0.08);
+  color: #e6c69f;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   Observatory App Shell
+   ========================================================================== */
+
+.observatory-shell {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 420ms var(--ease-celestial);
+}
+
+.observatory-shell.is-stargazing .observatory-chrome {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
+
+.observatory-chrome {
+  transition: opacity 480ms var(--ease-celestial), transform 480ms var(--ease-celestial);
+}
+
+.stargaze-exit-pill {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 20px;
+  border-radius: var(--radius-full);
+  background: rgba(9, 14, 27, 0.78);
+  border: 1px solid var(--brass-hairline-mid);
+  backdrop-filter: blur(12px);
+  color: var(--gold-bright);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Top Observatory Bar */
+.observatory-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 22px;
+  background: rgba(7, 11, 21, 0.84);
+  border-bottom: 1px solid var(--brass-hairline);
+  backdrop-filter: blur(16px);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.brand-mark-title {
+  font-family: var(--font-serif-zh);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink-ivory);
+}
+
+.brand-mark-en {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--brass-antique);
+  text-transform: uppercase;
+}
+
+.sky-ticker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(14, 21, 38, 0.65);
+  font-size: 12px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sky-ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sky-ticker-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--brass-antique);
+  opacity: 0.6;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 7px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(16, 24, 43, 0.72);
+  color: var(--ink-ivory);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.profile-pill:hover {
+  border-color: var(--brass-hairline-mid);
+  background: rgba(223, 196, 141, 0.1);
+}
+
+.profile-avatar-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif-zh);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bg-void);
+}
+
+/* Body Layout: Sidebar + Main Canvas */
+.observatory-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
+.observatory-sidebar {
+  position: sticky;
+  top: var(--topbar-height);
+  height: calc(100vh - var(--topbar-height));
+  padding: 20px 14px;
+  border-right: 1px solid var(--brass-hairline);
+  background: rgba(7, 11, 21, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+}
+
+.nav-section-title {
+  padding: 0 10px;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink-subtle);
+  text-transform: uppercase;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--dur-fast) var(--ease-celestial);
+}
+
+.nav-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-item:hover {
+  background: rgba(223, 196, 141, 0.06);
+  color: var(--ink-ivory);
+}
+
+.nav-item.is-active {
+  background: rgba(223, 196, 141, 0.12);
+  border-color: rgba(223, 196, 141, 0.32);
+  color: var(--gold-bright);
+}
+
+.nav-item.is-upcoming {
+  opacity: 0.64;
+}
+
+.nav-phase-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(223, 196, 141, 0.18);
+  color: var(--ink-muted);
+}
+
+.observatory-main {
+  padding: 22px 26px 40px;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Personal Chart Workspace (個人命盤)
+   ========================================================================== */
+
+.workspace-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.workspace-subject {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.workspace-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.workspace-h1 {
+  font-family: var(--font-serif-zh);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  margin: 0;
+  color: var(--ink-ivory);
+}
+
+.workspace-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.workspace-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rule-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(12, 18, 33, 0.62);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+
+.workspace-grid.is-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.split-charts-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: 18px;
+  align-items: start;
+}
+
+/* ==========================================================================
+   Zi Wei Dou Shu Interactive 4x4 Observatory Chart
+   ========================================================================== */
+
+.ziwei-panel {
+  padding: 16px;
+}
+
+.chart-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.chart-subbar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chart-subbar-title h2 {
+  font-family: var(--font-serif-zh);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  margin: 0;
+  color: var(--gold-bright);
+}
+
+.ziwei-board-frame {
+  position: relative;
+  width: 100%;
+  background: rgba(6, 10, 19, 0.72);
+  border: 1px solid var(--brass-hairline-mid);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.ziwei-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(136px, auto));
+}
+
+.ziwei-lines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ziwei-palace-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9px 9px 7px;
+  border-right: 1px solid var(--brass-hairline);
+  border-bottom: 1px solid var(--brass-hairline);
+  background: rgba(11, 17, 31, 0.56);
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  transition:
+    background var(--dur-fast) var(--ease-celestial),
+    opacity var(--dur-fast) var(--ease-celestial),
+    box-shadow var(--dur-fast) var(--ease-celestial);
+  z-index: 2;
+  min-width: 0;
+}
+
+.ziwei-palace-cell:hover {
+  background: rgba(223, 196, 141, 0.08);
+}
+
+.ziwei-palace-cell.is-selected {
+  background: rgba(223, 196, 141, 0.14);
+  box-shadow: inset 0 0 0 1px var(--brass-hairline-strong);
+  z-index: 4;
+}
+
+.ziwei-palace-cell.is-sanfang {
+  background: rgba(223, 196, 141, 0.075);
+  box-shadow: inset 0 0 0 1px rgba(223, 196, 141, 0.32);
+}
+
+.ziwei-palace-cell.is-dimmed {
+  opacity: 0.42;
+}
+
+.palace-stars-area {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 68px;
+}
+
+.palace-major-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.star-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-serif-zh);
+  transition: all var(--dur-fast) ease;
+}
+
+.star-chip-major {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold-bright);
+  letter-spacing: 0.04em;
+}
+
+.star-chip-major:hover,
+.star-chip.is-active {
+  background: rgba(223, 196, 141, 0.18);
+  border-color: var(--brass-hairline-mid);
+}
+
+.star-brightness {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--brass-antique);
+}
+
+.palace-minor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+}
+
+.star-chip-minor {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #a9bbd0;
+}
+
+.star-chip-minor.is-tough {
+  color: #cf9c94;
+}
+
+.star-chip-adj {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.palace-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(223, 196, 141, 0.09);
+}
+
+.palace-name-stack {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.palace-name-label {
+  font-family: var(--font-serif-zh);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-ivory);
+  letter-spacing: 0.06em;
+}
+
+.palace-body-badge {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(223, 196, 141, 0.22);
+  color: var(--gold-bright);
+  border: 1px solid rgba(223, 196, 141, 0.45);
+}
+
+.palace-horoscope-tag {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(136, 164, 194, 0.16);
+  color: #b5cde4;
+  border: 1px solid rgba(136, 164, 194, 0.32);
+}
+
+.palace-stem-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+
+.palace-decadal {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.palace-gz {
+  font-family: var(--font-serif-zh);
+  font-size: 11px;
+  color: var(--brass-antique);
+}
+
+/* Central 2x2 Celestial Ledger inside Zi Wei Square */
+.ziwei-center-court {
+  grid-column: 2 / 4;
+  grid-row: 2 / 4;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(223, 196, 141, 0.06), transparent 68%),
+    rgba(8, 13, 24, 0.88);
+  border-right: 1px solid var(--brass-hairline);
+  border-bottom: 1px solid var(--brass-hairline);
+  z-index: 3;
+}
+
+.center-court-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.center-court-name {
+  font-family: var(--font-serif-zh);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--gold-bright);
+  margin: 0;
+}
+
+.center-court-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  font-size: 12px;
+  margin: 10px 0;
+}
+
+.split-charts-row .center-court-facts {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.center-fact-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 1px dashed rgba(223, 196, 141, 0.1);
+  padding-bottom: 3px;
+}
+
+.center-fact-k {
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.center-fact-v {
+  color: var(--ink-ivory);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.center-mutagens-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.center-mutagen-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(17, 25, 44, 0.85);
+  border: 1px solid var(--brass-hairline);
+  font-size: 11px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.center-mutagen-chip:hover,
+.center-mutagen-chip.is-active {
+  border-color: var(--brass-hairline-strong);
+  color: var(--gold-bright);
+}
+
+/* ==========================================================================
+   Western Astrology Interactive Astrolabe Wheel
+   ========================================================================== */
+
+.western-panel {
+  padding: 16px;
+}
+
+.western-wheel-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 590px;
+  margin: 4px auto 14px;
+  aspect-ratio: 1 / 1;
+}
+
+.western-wheel-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  user-select: none;
+}
+
+.wheel-interactive {
+  cursor: pointer;
+  transition: opacity var(--dur-fast) ease, filter var(--dur-fast) ease;
+}
+
+.wheel-aspect-line {
+  cursor: pointer;
+  transition: stroke-opacity var(--dur-fast) ease, stroke-width var(--dur-fast) ease;
+}
+
+.aspect-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(11, 17, 31, 0.72);
+  color: var(--ink-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+}
+
+.filter-pill.is-on {
+  border-color: var(--brass-hairline-mid);
+  background: rgba(223, 196, 141, 0.12);
+  color: var(--ink-ivory);
+}
+
+/* Western Sub-panels: Planet Ledger, Elements/Modalities, Aspect Matrix */
+.western-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.metric-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(8, 13, 25, 0.65);
+}
+
+.metric-box-title {
+  font-family: var(--font-serif-zh);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--gold-champagne);
+  margin: 0 0 10px;
+}
+
+.gauge-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.gauge-track {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(242, 236, 224, 0.08);
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 460ms var(--ease-celestial);
+}
+
+.aspect-matrix-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  background: rgba(8, 13, 25, 0.65);
+  padding: 10px;
+}
+
+.aspect-matrix-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 380px;
+  font-size: 12px;
+}
+
+.aspect-matrix-table th,
+.aspect-matrix-table td {
+  width: 30px;
+  height: 28px;
+  text-align: center;
+  border: 1px solid rgba(223, 196, 141, 0.08);
+  padding: 2px;
+}
+
+.aspect-matrix-table th {
+  color: var(--gold-champagne);
+  font-weight: 400;
+  background: rgba(223, 196, 141, 0.04);
+}
+
+.matrix-cell-btn {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+
+.matrix-cell-btn:hover,
+.matrix-cell-btn.is-active {
+  background: rgba(223, 196, 141, 0.2);
+}
+
+/* ==========================================================================
+   Archival Inspector Panel (右欄探索手札)
+   ========================================================================== */
+
+.inspector-panel {
+  position: sticky;
+  top: calc(var(--topbar-height) + 18px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - var(--topbar-height) - 38px);
+  overflow-y: auto;
+}
+
+.inspector-title {
+  font-family: var(--font-serif-zh);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin: 4px 0 2px;
+  color: var(--gold-bright);
+}
+
+.inspector-subtitle {
+  font-size: 12px;
+  color: var(--brass-antique);
+  letter-spacing: 0.06em;
+  margin: 0;
+}
+
+.inspector-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inspector-body {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+
+.inspector-reflection {
+  padding: 13px 14px;
+  border-left: 2px solid var(--brass-antique);
+  background: rgba(223, 196, 141, 0.055);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.inspector-reflection-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--brass-antique);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+.inspector-reflection p {
+  margin: 0;
+  font-family: var(--font-serif-zh);
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-ivory);
+}
+
+.inspector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(223, 196, 141, 0.12);
+  background: rgba(8, 13, 25, 0.55);
+  color: var(--ink-ivory);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.inspector-list-item:hover {
+  border-color: var(--brass-hairline-mid);
+  background: rgba(223, 196, 141, 0.09);
+}
+
+/* ==========================================================================
+   Design System Showcase & Settings Pages
+   ========================================================================== */
+
+.page-container {
+  max-width: 1060px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.swatch-card {
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: rgba(8, 13, 25, 0.72);
+}
+
+.swatch-color {
+  height: 58px;
+  border-bottom: 1px solid var(--brass-hairline);
+}
+
+.swatch-meta {
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.settings-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.upcoming-preview {
+  max-width: 680px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+.mobile-menu-btn {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inspector-panel {
+    position: static;
+    max-height: none;
+  }
+  .split-charts-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .ceremony-stage {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 24px 18px 40px;
+  }
+  .armillary-wrap {
+    width: min(360px, 88vw);
+  }
+  .observatory-body {
+    grid-template-columns: 1fr;
+  }
+  .observatory-sidebar {
+    display: none;
+    position: fixed;
+    top: var(--topbar-height);
+    left: 0;
+    bottom: 0;
+    width: 256px;
+    z-index: 40;
+    background: rgba(7, 11, 21, 0.96);
+    backdrop-filter: blur(18px);
+  }
+  .observatory-sidebar.is-open {
+    display: flex;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+  .sky-ticker {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .observatory-main {
+    padding: 16px 14px 36px;
+  }
+  .ledger-grid-2,
+  .western-metrics-grid,
+  .center-court-facts {
+    grid-template-columns: 1fr;
+  }
+  .ziwei-grid {
+    grid-template-rows: repeat(4, minmax(112px, auto));
+  }
+  .ziwei-palace-cell {
+    padding: 6px 5px;
+  }
+  .ziwei-center-court {
+    padding: 10px 10px;
+  }
+}

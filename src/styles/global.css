@@ -1,0 +1,463 @@
+/* ==========================================================================
+   星籍 Astral Archive — Global Base, Archival Textures & Reusable Primitives
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-void);
+  color: var(--ink-ivory);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 18% 8%, rgba(34, 48, 84, 0.36), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 86% 85%, rgba(44, 38, 66, 0.24), transparent 70%),
+    radial-gradient(circle at 50% 45%, rgba(16, 25, 46, 0.48), var(--bg-void) 75%);
+  background-attachment: fixed;
+}
+
+/* Subtle fine linen / archival rag-paper grain overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Selection styling */
+::selection {
+  background: rgba(223, 196, 141, 0.28);
+  color: var(--ink-ivory);
+}
+
+/* Custom thin observatory scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(6, 10, 20, 0.45);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(223, 196, 141, 0.2);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(223, 196, 141, 0.38);
+}
+
+/* Typography helpers */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-zh {
+  font-family: var(--font-serif-zh);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass-antique);
+}
+
+/* ==========================================================================
+   Archival Surfaces & Fiducial Brass Frames
+   ========================================================================== */
+
+.folio-panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(235, 224, 200, 0.035) 0%, rgba(13, 20, 36, 0.0) 100%),
+    var(--bg-glass);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-folio);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Corner brass fiducial ticks for signature ceremonial panels */
+.folio-fiducial::before,
+.folio-fiducial::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  border-color: var(--brass-hairline-strong);
+  border-style: solid;
+}
+
+.folio-fiducial::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+  border-top-left-radius: var(--radius-md);
+}
+
+.folio-fiducial::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+  border-bottom-right-radius: var(--radius-md);
+}
+
+.hairline-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--brass-hairline) 15%,
+    var(--brass-hairline-mid) 50%,
+    var(--brass-hairline) 85%,
+    transparent 100%
+  );
+  border: none;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Buttons & Controls
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(16, 24, 43, 0.72);
+  color: var(--ink-ivory);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-celestial),
+    border-color var(--dur-fast) var(--ease-celestial),
+    color var(--dur-fast) var(--ease-celestial),
+    transform var(--dur-fast) var(--ease-celestial),
+    box-shadow var(--dur-fast) var(--ease-celestial);
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(223, 196, 141, 0.1);
+  border-color: var(--brass-hairline-mid);
+  color: var(--gold-bright);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-ceremony {
+  padding: 12px 26px;
+  background: linear-gradient(180deg, rgba(223, 196, 141, 0.2) 0%, rgba(176, 141, 85, 0.14) 100%);
+  border: 1px solid rgba(223, 196, 141, 0.52);
+  color: var(--gold-bright);
+  font-family: var(--font-serif-zh);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  box-shadow: 0 8px 28px rgba(4, 7, 15, 0.55), inset 0 1px 0 rgba(242, 236, 224, 0.22);
+}
+
+.btn-ceremony:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(223, 196, 141, 0.3) 0%, rgba(176, 141, 85, 0.22) 100%);
+  border-color: var(--gold-champagne);
+  box-shadow: 0 10px 34px rgba(223, 196, 141, 0.18), inset 0 1px 0 rgba(242, 236, 224, 0.3);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(223, 196, 141, 0.07);
+  border-color: var(--brass-hairline);
+  color: var(--gold-champagne);
+}
+
+.btn-sm {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
+.btn-danger {
+  border-color: rgba(200, 115, 109, 0.35);
+  color: #dfa29d;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(200, 115, 109, 0.14);
+  border-color: rgba(200, 115, 109, 0.65);
+  color: #f3c4c0;
+}
+
+/* Segmented observatory selector */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: rgba(7, 11, 22, 0.72);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  gap: 2px;
+}
+
+.segmented-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: var(--font-sans);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-celestial);
+  white-space: nowrap;
+}
+
+.segmented-btn:hover {
+  color: var(--ink-ivory);
+}
+
+.segmented-btn.is-active {
+  background: rgba(223, 196, 141, 0.14);
+  border-color: rgba(223, 196, 141, 0.35);
+  color: var(--gold-bright);
+}
+
+/* Form Inputs — Archival Ledger Style */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field-input,
+.field-select,
+.field-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: rgba(6, 10, 20, 0.78);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--ink-ivory);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  color-scheme: dark;
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  border-color: var(--brass-hairline-strong);
+  box-shadow: 0 0 0 3px rgba(223, 196, 141, 0.09);
+}
+
+.field-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Monochrome astronomical glyphs (prevents OS colorful emoji substitution) */
+.astro-glyph {
+  font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'Cormorant Garamond', serif;
+  font-variant-emoji: text;
+}
+
+/* Custom Dark Observatory Brass Checkbox */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--brass-hairline-mid);
+  background: rgba(6, 10, 20, 0.85);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  margin: 0;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+input[type='checkbox']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  transform: scale(0);
+  transition: transform 140ms var(--ease-celestial);
+  background: var(--gold-bright);
+  clip-path: polygon(14% 48%, 0 62%, 44% 100%, 100% 24%, 86% 12%, 42% 72%);
+}
+
+input[type='checkbox']:checked {
+  border-color: var(--gold-champagne);
+  background: rgba(223, 196, 141, 0.18);
+}
+
+input[type='checkbox']:checked::before {
+  transform: scale(1);
+}
+
+/* Mineral Tags & Badges */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(223, 196, 141, 0.07);
+  color: var(--gold-champagne);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.tag-muted {
+  border-color: rgba(242, 236, 224, 0.12);
+  background: rgba(242, 236, 224, 0.04);
+  color: var(--ink-secondary);
+}
+
+.tag-warning {
+  border-color: rgba(211, 156, 100, 0.36);
+  background: rgba(211, 156, 100, 0.1);
+  color: #e8be90;
+}
+
+.mutagen-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.mutagen-祿 {
+  background: rgba(136, 179, 146, 0.2);
+  border: 1px solid rgba(136, 179, 146, 0.55);
+  color: #b4dbb9;
+}
+
+.mutagen-權 {
+  background: rgba(211, 156, 100, 0.2);
+  border: 1px solid rgba(211, 156, 100, 0.55);
+  color: #ebc295;
+}
+
+.mutagen-科 {
+  background: rgba(136, 164, 194, 0.2);
+  border: 1px solid rgba(136, 164, 194, 0.55);
+  color: #b7d0e8;
+}
+
+.mutagen-忌 {
+  background: rgba(200, 115, 109, 0.22);
+  border: 1px solid rgba(200, 115, 109, 0.58);
+  color: #eab0ab;
+}
+
+/* Slow Celestial Animations */
+@keyframes slowRotateCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes slowRotateCCW {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes breatheGlow {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.92; }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 480ms var(--ease-celestial) both;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
