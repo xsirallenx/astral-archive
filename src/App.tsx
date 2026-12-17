@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  Clock,
   Compass,
   Eye,
   GitCompare,
@@ -11,19 +12,23 @@ import {
   Palette,
   Plus,
   Settings,
-  Sparkles,
   Sun,
   Users,
-  Clock,
   X,
 } from 'lucide-react';
 import { ArmillarySphere } from './components/ArmillarySphere';
+import { CodexView } from './components/CodexView';
+import { ConvergenceView } from './components/ConvergenceView';
 import { DesignSystemView } from './components/DesignSystemView';
 import { GlossaryDrawer, GlossaryView } from './components/GlossaryView';
 import { InspectorPanel, type InspectionTarget } from './components/InspectorPanel';
 import { OnboardingCeremony } from './components/OnboardingCeremony';
+import { RosterView } from './components/RosterView';
 import { SettingsView } from './components/SettingsView';
 import { StarfieldCanvas } from './components/StarfieldCanvas';
+import { SynastryView } from './components/SynastryView';
+import { TimelineView } from './components/TimelineView';
+import { TodayView } from './components/TodayView';
 import { WesternChart } from './components/WesternChart';
 import { ZiWeiChart } from './components/ZiWeiChart';
 import { formatCoordinates } from './engines/timezone';
@@ -48,50 +53,12 @@ import type {
   BirthProfile,
   CalculationSettings,
   ChartViewMode,
+  ConstellationState,
+  JournalEntry,
+  LifeEvent,
   ReadingDensity,
+  SavedSynastry,
 } from './types/archive';
-
-const UPCOMING_ROOMS: Record<
-  Exclude<ActiveRoom, 'chart' | 'glossary' | 'design-system' | 'settings'>,
-  { title: string; subtitle: string; summary: string; highlights: string[] }
-> = {
-  today: {
-    title: '今日天象 · Daily Observatory',
-    subtitle: '每日流日、行運相位與個人反思手札',
-    summary: '確認第一階段視覺美學與排盤核心後，將以本系統真實星曆與紫微流日為基礎，打造每日首頁與任意日期切換。',
-    highlights: ['當日行星黃經、月相與逆行視覺提示', '西洋行運 × 本命盤相位對照', '紫微流日宮位與四化連動'],
-  },
-  roster: {
-    title: '群星名冊 · Star Archive',
-    subtitle: '人物收藏卡片與互動式星系關係網',
-    summary: '長久收藏家人、朋友、伴侶與重要夥伴的命盤檔案，支援卡片視圖與可自由拖曳排列的星空模式（Constellation）。',
-    highlights: ['自訂關係標籤與私密備註', '一般卡片模式 / 星空星群模式切換', '點選任意兩顆星辰即刻進入雙星交會'],
-  },
-  synastry: {
-    title: '雙星交會 · Synastry',
-    subtitle: '東西方各自獨立理論的雙人合盤探索',
-    summary: '從群星名冊任選兩位人物進行旋轉交會動畫，分別以西占雙輪比較盤／中點盤與紫微宮位四化規則探索七大關係面向。',
-    highlights: ['不以單一契合度分數簡化關係', '西占雙輪比較盤、宮位落入與相位矩陣', '情感、吸引、溝通、友誼、共事、長期、摩擦主題切換'],
-  },
-  timeline: {
-    title: '人生長廊 · Life Corridor',
-    subtitle: '以星辰為索引的過去、現在與未來紀事軸',
-    summary: '拖曳時間軸同步檢視紫微大限、流年與西占重要週期，並在人生關鍵日期留下事件紀錄、心情與私人備註。',
-    highlights: ['紫微大限 × 西占土星回歸／行運時間軸', '自訂人生事件與命理觀察日記對照', '支援已收藏合盤的獨立關係時間軸'],
-  },
-  convergence: {
-    title: '東西方交會 · East Meets West',
-    subtitle: '同一人生主題下的雙重視角並陳',
-    summary: '針對自我、感情、財富、事業、家庭、人際、精神世界與轉折八大主題，並列呈現紫微與西占各自的觀察切角與差異。',
-    highlights: ['不強行一對一對應兩套系統', '並陳共同關注點與理論視角差異', '提供引導式自我思考問題'],
-  },
-  codex: {
-    title: '星曜圖鑑 · Celestial Codex',
-    subtitle: '具備收藏感的東西方命理知識館',
-    summary: '系統化收錄紫微十四主星、輔煞四化十二宮與西占行星、星座、宮位、相位圖鑑，並與命盤中的點擊互動雙向連結。',
-    highlights: ['每個星曜與星座專屬符號與色彩檔案', '命盤點選即刻跳轉對應圖鑑條目', '純本機結構化知識庫，零 AI 額度消耗'],
-  },
-};
 
 export function App() {
   const [profiles, setProfiles] = useState<BirthProfile[]>(() => archiveStorage.loadProfiles());
@@ -103,6 +70,18 @@ export function App() {
   });
   const [settings, setSettings] = useState<CalculationSettings>(() => archiveStorage.loadSettings());
 
+  // Phase 2 persistent collections
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>(() =>
+    archiveStorage.loadJournalEntries()
+  );
+  const [lifeEvents, setLifeEvents] = useState<LifeEvent[]>(() => archiveStorage.loadLifeEvents());
+  const [savedSynastries, setSavedSynastries] = useState<SavedSynastry[]>(() =>
+    archiveStorage.loadSavedSynastries()
+  );
+  const [constellation, setConstellation] = useState<ConstellationState>(() =>
+    archiveStorage.loadConstellation()
+  );
+
   const [showCeremony, setShowCeremony] = useState<boolean>(() => profiles.length === 0);
   const [activeRoom, setActiveRoom] = useState<ActiveRoom>('chart');
   const [chartMode, setChartMode] = useState<ChartViewMode>('split');
@@ -111,11 +90,17 @@ export function App() {
   const [stargazing, setStargazing] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
+  // Pre-selected pair for Synastry room
+  const [synastryPair, setSynastryPair] = useState<{ a: string | null; b: string | null }>({
+    a: null,
+    b: null,
+  });
+
   // Glossary slide-over drawer state
   const [glossaryDrawerOpen, setGlossaryDrawerOpen] = useState(false);
   const [glossaryTermId, setGlossaryTermId] = useState<string | null>(null);
 
-  // Interactive selection states
+  // Interactive selection states for Personal Chart
   const [inspection, setInspection] = useState<InspectionTarget | null>(null);
   const [selectedZiWeiPalaceIdx, setSelectedZiWeiPalaceIdx] = useState<number | null>(null);
   const [selectedZiWeiStarName, setSelectedZiWeiStarName] = useState<string | null>(null);
@@ -193,6 +178,21 @@ export function App() {
     setActiveRoom('chart');
   };
 
+  const handleUpdateProfile = (updatedProfile: BirthProfile) => {
+    const next = profiles.map((p) => (p.id === updatedProfile.id ? updatedProfile : p));
+    setProfiles(next);
+    archiveStorage.saveProfiles(next);
+  };
+
+  const handleAddProfilesBatch = (items: BirthProfile[]) => {
+    const existingIds = new Set(profiles.map((p) => p.id));
+    const toAdd = items.filter((i) => !existingIds.has(i.id));
+    if (toAdd.length === 0) return;
+    const next = [...profiles, ...toAdd];
+    setProfiles(next);
+    archiveStorage.saveProfiles(next);
+  };
+
   const handleDeleteProfile = (id: string) => {
     const next = profiles.filter((p) => p.id !== id);
     setProfiles(next);
@@ -202,6 +202,59 @@ export function App() {
       setActiveProfileId(fallback);
       archiveStorage.saveActiveProfileId(fallback);
     }
+  };
+
+  // Phase 2 persistence handlers
+  const handleSaveJournalEntry = (entry: JournalEntry) => {
+    const exists = journalEntries.some((e) => e.id === entry.id);
+    const next = exists
+      ? journalEntries.map((e) => (e.id === entry.id ? entry : e))
+      : [...journalEntries, entry];
+    setJournalEntries(next);
+    archiveStorage.saveJournalEntries(next);
+  };
+
+  const handleDeleteJournalEntry = (id: string) => {
+    const next = journalEntries.filter((e) => e.id !== id);
+    setJournalEntries(next);
+    archiveStorage.saveJournalEntries(next);
+  };
+
+  const handleAddLifeEvent = (event: LifeEvent) => {
+    const next = [...lifeEvents, event];
+    setLifeEvents(next);
+    archiveStorage.saveLifeEvents(next);
+  };
+
+  const handleDeleteLifeEvent = (id: string) => {
+    const next = lifeEvents.filter((e) => e.id !== id);
+    setLifeEvents(next);
+    archiveStorage.saveLifeEvents(next);
+  };
+
+  const handleSaveSynastry = (item: SavedSynastry) => {
+    const exists = savedSynastries.some((s) => s.id === item.id);
+    const next = exists
+      ? savedSynastries.map((s) => (s.id === item.id ? item : s))
+      : [...savedSynastries, item];
+    setSavedSynastries(next);
+    archiveStorage.saveSavedSynastries(next);
+  };
+
+  const handleDeleteSynastry = (id: string) => {
+    const next = savedSynastries.filter((s) => s.id !== id);
+    setSavedSynastries(next);
+    archiveStorage.saveSavedSynastries(next);
+  };
+
+  const handleUpdateConstellation = (next: ConstellationState) => {
+    setConstellation(next);
+    archiveStorage.saveConstellation(next);
+  };
+
+  const handleStartSynastry = (aId: string, bId: string) => {
+    setSynastryPair({ a: aId, b: bId });
+    setActiveRoom('synastry');
   };
 
   const handleExportJson = () => {
@@ -220,6 +273,10 @@ export function App() {
     setProfiles(imported.profiles);
     setActiveProfileId(imported.activeProfileId);
     setSettings(imported.settings);
+    setJournalEntries(imported.journalEntries);
+    setLifeEvents(imported.lifeEvents);
+    setSavedSynastries(imported.savedSynastries);
+    setConstellation(imported.constellation);
     if (imported.profiles.length > 0) {
       setShowCeremony(false);
     }
@@ -294,6 +351,11 @@ export function App() {
     );
   }
 
+  const navigate = (room: ActiveRoom) => {
+    setActiveRoom(room);
+    setMobileNavOpen(false);
+  };
+
   return (
     <>
       <StarfieldCanvas stargazingMode={stargazing} />
@@ -303,7 +365,7 @@ export function App() {
         open={glossaryDrawerOpen}
         termId={glossaryTermId}
         onClose={() => setGlossaryDrawerOpen(false)}
-        onOpenFullRoom={() => setActiveRoom('glossary')}
+        onOpenFullRoom={() => navigate('glossary')}
       />
 
       {/* Centered floating Armillary Sphere during Stargazing Mode */}
@@ -360,7 +422,7 @@ export function App() {
             <button
               type="button"
               className="brand-mark"
-              onClick={() => setActiveRoom('chart')}
+              onClick={() => navigate('chart')}
             >
               <Compass size={20} color="var(--gold-champagne)" strokeWidth={1.5} />
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
@@ -369,8 +431,14 @@ export function App() {
               </div>
             </button>
 
-            {/* Live Astronomical Sky Ticker */}
-            <div className="sky-ticker" title="依真實星曆即時運算之此刻天象">
+            {/* Live Astronomical Sky Ticker (clickable to jump to Today Observatory) */}
+            <button
+              type="button"
+              className="sky-ticker"
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate('today')}
+              title="點擊前往「今日天象」觀測台"
+            >
               <span className="sky-ticker-item">
                 <Sun size={12} color="var(--gold-champagne)" />
                 <span>
@@ -393,7 +461,7 @@ export function App() {
                   </span>
                 </>
               )}
-            </div>
+            </button>
           </div>
 
           <div className="topbar-right">
@@ -436,8 +504,8 @@ export function App() {
             <button
               type="button"
               className="profile-pill"
-              onClick={() => setActiveRoom('settings')}
-              title="切換人物或檢視排盤設定"
+              onClick={() => navigate('roster')}
+              title="管理人物名冊或切換觀測人物"
             >
               <span
                 className="profile-avatar-dot"
@@ -452,97 +520,62 @@ export function App() {
 
         {/* Body Layout */}
         <div className="observatory-body observatory-chrome">
-          {/* Sidebar Navigation */}
+          {/* Sidebar Navigation — Complete Observatory Architecture */}
           <nav
             className={`observatory-sidebar ${mobileNavOpen ? 'is-open' : ''}`}
             aria-label="星籍導覽"
           >
             <div>
-              <div className="nav-section-title">PHASE 01 · 核心原型</div>
+              <div className="nav-section-title">OBSERVATORY · 核心觀測</div>
               <div className="nav-list">
-                <button
-                  type="button"
-                  id="nav-chart"
-                  className={`nav-item ${activeRoom === 'chart' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setActiveRoom('chart');
-                    setMobileNavOpen(false);
-                  }}
-                >
-                  <span className="nav-item-main">
-                    <Compass size={15} /> 個人命盤
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  id="nav-glossary"
-                  className={`nav-item ${activeRoom === 'glossary' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setActiveRoom('glossary');
-                    setMobileNavOpen(false);
-                  }}
-                >
-                  <span className="nav-item-main">
-                    <GraduationCap size={15} /> 星象小學堂
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  id="nav-design-system"
-                  className={`nav-item ${activeRoom === 'design-system' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setActiveRoom('design-system');
-                    setMobileNavOpen(false);
-                  }}
-                >
-                  <span className="nav-item-main">
-                    <Palette size={15} /> 視覺規範
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  id="nav-settings"
-                  className={`nav-item ${activeRoom === 'settings' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setActiveRoom('settings');
-                    setMobileNavOpen(false);
-                  }}
-                >
-                  <span className="nav-item-main">
-                    <Settings size={15} /> 排盤與檔案
-                  </span>
-                </button>
+                {(
+                  [
+                    ['today', '今日天象', Sun],
+                    ['chart', '個人命盤', Compass],
+                    ['roster', '群星名冊', Users],
+                    ['synastry', '雙星交會', GitCompare],
+                    ['timeline', '人生長廊', Clock],
+                    ['convergence', '東西方交會', Layers],
+                  ] as const
+                ).map(([room, label, Icon]) => (
+                  <button
+                    key={room}
+                    type="button"
+                    id={`nav-${room}`}
+                    className={`nav-item ${activeRoom === room ? 'is-active' : ''}`}
+                    onClick={() => navigate(room)}
+                  >
+                    <span className="nav-item-main">
+                      <Icon size={15} /> {label}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
 
             <hr className="hairline-divider" />
 
             <div>
-              <div className="nav-section-title">PHASE 02 · 擴展展廳</div>
+              <div className="nav-section-title">ARCHIVE · 知識與設定</div>
               <div className="nav-list">
                 {(
                   [
-                    ['today', '今日天象', Sun],
-                    ['roster', '群星名冊', Users],
-                    ['synastry', '雙星交會', GitCompare],
-                    ['timeline', '人生長廊', Clock],
-                    ['convergence', '東西方交會', Layers],
                     ['codex', '星曜圖鑑', BookOpen],
+                    ['glossary', '星象小學堂', GraduationCap],
+                    ['design-system', '視覺規範', Palette],
+                    ['settings', '排盤與檔案', Settings],
                   ] as const
                 ).map(([room, label, Icon]) => (
                   <button
                     key={room}
                     type="button"
-                    className={`nav-item is-upcoming ${activeRoom === room ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setActiveRoom(room);
-                      setMobileNavOpen(false);
-                    }}
+                    id={`nav-${room}`}
+                    className={`nav-item ${activeRoom === room ? 'is-active' : ''}`}
+                    onClick={() => navigate(room)}
                   >
                     <span className="nav-item-main">
                       <Icon size={15} /> {label}
                     </span>
-                    <span className="nav-phase-pill">P2</span>
                   </button>
                 ))}
               </div>
@@ -570,6 +603,17 @@ export function App() {
 
           {/* Main Workspace Area */}
           <main className="observatory-main">
+            {activeRoom === 'today' && (
+              <TodayView
+                profile={activeProfile}
+                settings={settings}
+                journalEntries={journalEntries}
+                onSaveJournalEntry={handleSaveJournalEntry}
+                onDeleteJournalEntry={handleDeleteJournalEntry}
+                onOpenGlossaryTerm={handleOpenGlossaryTerm}
+              />
+            )}
+
             {activeRoom === 'chart' && ziweiChart && westernChart && (
               <div className="animate-enter">
                 {/* Workspace Header */}
@@ -673,7 +717,7 @@ export function App() {
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
-                    onClick={() => setActiveRoom('settings')}
+                    onClick={() => navigate('settings')}
                   >
                     調整流派與宮位制 →
                   </button>
@@ -769,6 +813,56 @@ export function App() {
               </div>
             )}
 
+            {activeRoom === 'roster' && (
+              <RosterView
+                profiles={profiles}
+                activeProfileId={activeProfile.id}
+                settings={settings}
+                constellation={constellation}
+                onSelectProfile={handleSelectProfile}
+                onUpdateProfile={handleUpdateProfile}
+                onDeleteProfile={handleDeleteProfile}
+                onAddProfilesBatch={handleAddProfilesBatch}
+                onOpenNewProfileCeremony={() => setShowCeremony(true)}
+                onStartSynastry={handleStartSynastry}
+                onUpdateConstellation={handleUpdateConstellation}
+              />
+            )}
+
+            {activeRoom === 'synastry' && (
+              <SynastryView
+                profiles={profiles}
+                initialProfileAId={synastryPair.a ?? activeProfile.id}
+                initialProfileBId={synastryPair.b}
+                settings={settings}
+                savedSynastries={savedSynastries}
+                onSaveSynastry={handleSaveSynastry}
+                onDeleteSynastry={handleDeleteSynastry}
+                onAddProfilesBatch={handleAddProfilesBatch}
+                onOpenNewProfileCeremony={() => setShowCeremony(true)}
+                onOpenGlossaryTerm={handleOpenGlossaryTerm}
+              />
+            )}
+
+            {activeRoom === 'timeline' && (
+              <TimelineView
+                profile={activeProfile}
+                settings={settings}
+                lifeEvents={lifeEvents}
+                onAddLifeEvent={handleAddLifeEvent}
+                onDeleteLifeEvent={handleDeleteLifeEvent}
+                onOpenGlossaryTerm={handleOpenGlossaryTerm}
+              />
+            )}
+
+            {activeRoom === 'convergence' && (
+              <ConvergenceView profile={activeProfile} settings={settings} />
+            )}
+
+            {activeRoom === 'codex' && (
+              <CodexView profile={activeProfile} settings={settings} />
+            )}
+
             {activeRoom === 'glossary' && <GlossaryView initialTermId={glossaryTermId} />}
 
             {activeRoom === 'design-system' && <DesignSystemView />}
@@ -786,46 +880,6 @@ export function App() {
                 onImportJson={handleImportJson}
               />
             )}
-
-            {activeRoom !== 'chart' &&
-              activeRoom !== 'glossary' &&
-              activeRoom !== 'design-system' &&
-              activeRoom !== 'settings' && (
-                <section className="folio-panel folio-fiducial upcoming-preview animate-enter">
-                  <div className="eyebrow">PHASE 02 ROADMAP · 展廳預留</div>
-                  <h1 className="workspace-h1">{UPCOMING_ROOMS[activeRoom].title}</h1>
-                  <p style={{ margin: 0, color: 'var(--gold-champagne)', fontSize: 14 }}>
-                    {UPCOMING_ROOMS[activeRoom].subtitle}
-                  </p>
-                  <hr className="hairline-divider" />
-                  <p style={{ margin: 0, color: 'var(--ink-secondary)', lineHeight: 1.85 }}>
-                    {UPCOMING_ROOMS[activeRoom].summary}
-                  </p>
-                  <ul
-                    style={{
-                      margin: '4px 0 8px',
-                      paddingLeft: 18,
-                      color: 'var(--ink-ivory)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 6,
-                    }}
-                  >
-                    {UPCOMING_ROOMS[activeRoom].highlights.map((h) => (
-                      <li key={h}>{h}</li>
-                    ))}
-                  </ul>
-                  <div>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => setActiveRoom('chart')}
-                    >
-                      <Sparkles size={14} /> 回到個人雙重命盤
-                    </button>
-                  </div>
-                </section>
-              )}
           </main>
         </div>
       </div>

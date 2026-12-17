@@ -19,6 +19,8 @@ export interface BirthProfile {
   birthPlace: BirthPlace;
   avatarTint: string;
   relationTag?: string;
+  customGroup?: string;
+  isFavorite?: boolean;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -55,21 +57,95 @@ export type ChartViewMode = 'ziwei' | 'western' | 'split';
 
 export type ActiveRoom =
   | 'chart'
-  | 'glossary'
-  | 'design-system'
-  | 'settings'
   | 'today'
   | 'roster'
   | 'synastry'
   | 'timeline'
   | 'convergence'
-  | 'codex';
+  | 'codex'
+  | 'glossary'
+  | 'design-system'
+  | 'settings';
+
+// =========================================================================
+// Phase 2 Persistent Entities
+// =========================================================================
+
+export type JournalAlignment = 'aligned' | 'partial' | 'not-aligned' | 'unsure';
+
+export interface JournalEntry {
+  id: string;
+  profileId: string;
+  date: string; // YYYY-MM-DD
+  mood: string;
+  summary: string;
+  alignment: JournalAlignment;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LifeEventCategory =
+  | '學業'
+  | '職涯'
+  | '關係'
+  | '旅行'
+  | '創作'
+  | '轉折'
+  | '生活';
+
+export interface LifeEvent {
+  id: string;
+  profileId: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  category: LifeEventCategory;
+  mood?: string;
+  decision?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface RelationshipTimelineEvent {
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  notes?: string;
+}
+
+export interface SavedSynastry {
+  id: string;
+  profileAId: string;
+  profileBId: string;
+  label: string;
+  metDate?: string;
+  notes?: string;
+  events: RelationshipTimelineEvent[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConstellationLink {
+  id: string;
+  fromProfileId: string;
+  toProfileId: string;
+  meaning: string;
+}
+
+export interface ConstellationState {
+  /** Normalized 0..100 coordinates in the starfield canvas per profileId */
+  positions: Record<string, { x: number; y: number }>;
+  links: ConstellationLink[];
+}
 
 export interface ArchiveExportPayload {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   exportedAt: string;
   app: 'Astral Archive';
   profiles: BirthProfile[];
   activeProfileId: string | null;
   settings: CalculationSettings;
+  journalEntries?: JournalEntry[];
+  lifeEvents?: LifeEvent[];
+  savedSynastries?: SavedSynastry[];
+  constellation?: ConstellationState;
 }

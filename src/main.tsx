@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/charts.css';
+import './styles/phase2.css';
 import App from './App';
 
 interface ErrorBoundaryState {

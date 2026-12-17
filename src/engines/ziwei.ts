@@ -130,6 +130,14 @@ export function getPalaceSvgAnchor(branch: string): { x: number; y: number } {
 }
 
 /**
+ * Ensures palace titles cleanly end with a single 「宮」 (avoids 「命宮宮」).
+ */
+export function formatPalaceTitle(name: string): string {
+  if (!name) return '';
+  return name.endsWith('宮') ? name : `${name}宮`;
+}
+
+/**
  * Returns the 三方四正 indices (self, opposite 遷移, and the two trine palaces)
  * in iztro's 0..11 sequential Earthly Branch order.
  */
