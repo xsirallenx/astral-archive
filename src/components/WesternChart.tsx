@@ -15,6 +15,7 @@ import {
   type ZodiacSignInfo,
 } from '../engines/western';
 import type { ReadingDensity } from '../types/archive';
+import { TermHint } from './TermHint';
 
 interface WesternChartProps {
   chart: WesternChartResult;
@@ -26,6 +27,7 @@ interface WesternChartProps {
   onSelectHouse: (house: HouseCusp, planetsInHouse: PlanetPosition[]) => void;
   onSelectAspect: (aspect: ChartAspect) => void;
   onSelectSign: (sign: ZodiacSignInfo, planetsInSign: PlanetPosition[]) => void;
+  onOpenGlossaryTerm: (termId: string) => void;
 }
 
 const ELEMENT_COLORS: Record<ZodiacElement, string> = {
@@ -97,6 +99,7 @@ export function WesternChart({
   onSelectHouse,
   onSelectAspect,
   onSelectSign,
+  onOpenGlossaryTerm,
 }: WesternChartProps) {
   const [enabledAspects, setEnabledAspects] = useState<Record<AspectTypeId, boolean>>({
     conjunction: true,
@@ -238,11 +241,12 @@ export function WesternChart({
               className={`filter-pill ${on ? 'is-on' : ''}`}
               onClick={() => toggleAspectType(def.id)}
             >
-              <span style={{ color: ASPECT_COLORS[def.id] }}>{def.glyph}</span>
+              <span className="astro-glyph" style={{ color: ASPECT_COLORS[def.id] }}>{def.glyph}</span>
               <span>{def.name}</span>
             </button>
           );
         })}
+        <TermHint termId="aspect" label="名詞小教室" onOpenTerm={onOpenGlossaryTerm} compact />
       </div>
 
       {chart.timeUnknown && (

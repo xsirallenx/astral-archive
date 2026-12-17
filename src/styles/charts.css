@@ -535,7 +535,7 @@
 
 .workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 388px;
   gap: 20px;
   align-items: start;
 }
@@ -1120,6 +1120,271 @@
 .inspector-list-item:hover {
   border-color: var(--brass-hairline-mid);
   background: rgba(223, 196, 141, 0.09);
+}
+
+/* Rich Multi-Section Inspector Narrative & Reflection Reference Examples */
+.inspector-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector-section-heading {
+  font-family: var(--font-serif-zh);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold-champagne);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspector-synthesis-box {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(223, 196, 141, 0.24);
+  background: rgba(223, 196, 141, 0.06);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-ivory);
+}
+
+.inspector-tip-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(8, 13, 25, 0.56);
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--ink-secondary);
+}
+
+.inspector-reflection-intro {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+}
+
+.reflection-examples-wrap {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(223, 196, 141, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reflection-examples-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--gold-champagne);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.reflection-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reflection-example-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: rgba(8, 13, 25, 0.58);
+  border: 1px solid rgba(223, 196, 141, 0.12);
+  font-size: 12px;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+}
+
+/* Inline Clickable TermHint Badge */
+.term-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  border: 1px dashed rgba(223, 196, 141, 0.34);
+  background: rgba(223, 196, 141, 0.06);
+  color: var(--gold-champagne);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+  white-space: nowrap;
+}
+
+.term-hint-btn:hover {
+  background: rgba(223, 196, 141, 0.16);
+  border-color: var(--gold-champagne);
+  color: var(--gold-bright);
+}
+
+.term-hint-btn.is-compact {
+  padding: 0 5px;
+  font-size: 10.5px;
+}
+
+/* Glossary Room & Slide-Over Drawer (星象小學堂) */
+.glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+
+.glossary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.glossary-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline);
+  background: rgba(10, 16, 30, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.glossary-card.is-focused {
+  border-color: var(--brass-hairline-strong);
+  background: rgba(223, 196, 141, 0.085);
+  box-shadow: 0 0 0 1px rgba(223, 196, 141, 0.2);
+}
+
+.glossary-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.glossary-card-head .tag {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.glossary-term-title {
+  margin: 0;
+  font-family: var(--font-serif-zh);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--gold-bright);
+  letter-spacing: 0.05em;
+}
+
+.glossary-short {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-ivory);
+  line-height: 1.72;
+}
+
+.glossary-detail {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.82;
+}
+
+.glossary-example {
+  padding: 9px 11px;
+  border-left: 2px solid var(--brass-antique);
+  background: rgba(223, 196, 141, 0.05);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+.glossary-example-label {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--gold-champagne);
+  margin-bottom: 3px;
+}
+
+.glossary-example p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+}
+
+.glossary-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.glossary-related-btn {
+  border: 1px solid var(--brass-hairline);
+  background: rgba(223, 196, 141, 0.06);
+  color: var(--gold-champagne);
+  border-radius: var(--radius-xs);
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.glossary-related-btn:hover {
+  background: rgba(223, 196, 141, 0.16);
+  border-color: var(--brass-hairline-mid);
+}
+
+.glossary-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(3, 6, 14, 0.68);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.glossary-drawer-sheet {
+  width: min(520px, 94vw);
+  height: 100%;
+  border-radius: 0;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 14, 27, 0.96);
+}
+
+.glossary-drawer-header {
+  padding: 18px 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.glossary-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 28px;
 }
 
 /* ==========================================================================

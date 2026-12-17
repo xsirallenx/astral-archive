@@ -55,6 +55,7 @@ export type ChartViewMode = 'ziwei' | 'western' | 'split';
 
 export type ActiveRoom =
   | 'chart'
+  | 'glossary'
   | 'design-system'
   | 'settings'
   | 'today'

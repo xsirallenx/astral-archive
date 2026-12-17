@@ -9,6 +9,7 @@ import {
   type ZiWeiStarData,
 } from '../engines/ziwei';
 import type { ReadingDensity } from '../types/archive';
+import { TermHint } from './TermHint';
 
 interface ZiWeiChartProps {
   chart: ZiWeiChartResult;
@@ -24,6 +25,7 @@ interface ZiWeiChartProps {
     starName: string,
     palace: ZiWeiPalaceData
   ) => void;
+  onOpenGlossaryTerm: (termId: string) => void;
 }
 
 type LineMode = 'sanfang' | 'flying';
@@ -46,6 +48,7 @@ export function ZiWeiChart({
   onSelectPalace,
   onSelectStar,
   onSelectMutagen,
+  onOpenGlossaryTerm,
 }: ZiWeiChartProps) {
   const [lineMode, setLineMode] = useState<LineMode>('sanfang');
   const [scope, setScope] = useState<HoroscopeScope>('natal');
@@ -108,6 +111,12 @@ export function ZiWeiChart({
         <div className="chart-subbar-title">
           <h2>紫微斗數命盤</h2>
           <span className="tag">{chart.fiveElementsClass}</span>
+          <TermHint
+            termId={lineMode === 'flying' ? 'feiru' : 'sanfang'}
+            label={lineMode === 'flying' ? '飛入解說' : '名詞小教室'}
+            onOpenTerm={onOpenGlossaryTerm}
+            compact
+          />
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>

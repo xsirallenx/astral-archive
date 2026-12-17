@@ -4,6 +4,7 @@ import {
   Compass,
   Eye,
   GitCompare,
+  GraduationCap,
   Layers,
   Menu,
   Moon,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ArmillarySphere } from './components/ArmillarySphere';
 import { DesignSystemView } from './components/DesignSystemView';
+import { GlossaryDrawer, GlossaryView } from './components/GlossaryView';
 import { InspectorPanel, type InspectionTarget } from './components/InspectorPanel';
 import { OnboardingCeremony } from './components/OnboardingCeremony';
 import { SettingsView } from './components/SettingsView';
@@ -50,7 +52,7 @@ import type {
 } from './types/archive';
 
 const UPCOMING_ROOMS: Record<
-  Exclude<ActiveRoom, 'chart' | 'design-system' | 'settings'>,
+  Exclude<ActiveRoom, 'chart' | 'glossary' | 'design-system' | 'settings'>,
   { title: string; subtitle: string; summary: string; highlights: string[] }
 > = {
   today: {
@@ -109,6 +111,10 @@ export function App() {
   const [stargazing, setStargazing] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
+  // Glossary slide-over drawer state
+  const [glossaryDrawerOpen, setGlossaryDrawerOpen] = useState(false);
+  const [glossaryTermId, setGlossaryTermId] = useState<string | null>(null);
+
   // Interactive selection states
   const [inspection, setInspection] = useState<InspectionTarget | null>(null);
   const [selectedZiWeiPalaceIdx, setSelectedZiWeiPalaceIdx] = useState<number | null>(null);
@@ -139,6 +145,11 @@ export function App() {
     return computeWesternChart(activeProfile, settings.western);
   }, [activeProfile, settings.western]);
 
+  // Reset viewport scroll cleanly when switching rooms
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [activeRoom]);
+
   // Set default inspection target to Soul Palace when switching profile
   useEffect(() => {
     if (!ziweiChart) return;
@@ -154,6 +165,11 @@ export function App() {
       setInspection({ kind: 'ziwei-palace', palace: soul, sanFangPalaces: sfPalaces });
     }
   }, [activeProfile?.id, settings.ziwei.algorithm]);
+
+  const handleOpenGlossaryTerm = (termId: string) => {
+    setGlossaryTermId(termId);
+    setGlossaryDrawerOpen(true);
+  };
 
   const handleCeremonyComplete = (newProfile: BirthProfile) => {
     const exists = profiles.some((p) => p.id === newProfile.id);
@@ -282,6 +298,14 @@ export function App() {
     <>
       <StarfieldCanvas stargazingMode={stargazing} />
 
+      {/* Slide-over Glossary Quick Reference Drawer */}
+      <GlossaryDrawer
+        open={glossaryDrawerOpen}
+        termId={glossaryTermId}
+        onClose={() => setGlossaryDrawerOpen(false)}
+        onOpenFullRoom={() => setActiveRoom('glossary')}
+      />
+
       {/* Centered floating Armillary Sphere during Stargazing Mode */}
       {stargazing && (
         <div
@@ -375,6 +399,20 @@ export function App() {
           <div className="topbar-right">
             <button
               type="button"
+              id="open-glossary-drawer-btn"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setGlossaryTermId(null);
+                setGlossaryDrawerOpen(true);
+              }}
+              title="隨時查詢飛入、自化、三方四正、容許度等名詞解釋"
+            >
+              <GraduationCap size={15} color="var(--gold-champagne)" />
+              <span>小學堂</span>
+            </button>
+
+            <button
+              type="button"
               id="enter-stargazing-btn"
               className="btn btn-ghost btn-sm"
               onClick={() => setStargazing(true)}
@@ -433,6 +471,19 @@ export function App() {
                 >
                   <span className="nav-item-main">
                     <Compass size={15} /> 個人命盤
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  id="nav-glossary"
+                  className={`nav-item ${activeRoom === 'glossary' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setActiveRoom('glossary');
+                    setMobileNavOpen(false);
+                  }}
+                >
+                  <span className="nav-item-main">
+                    <GraduationCap size={15} /> 星象小學堂
                   </span>
                 </button>
                 <button
@@ -642,6 +693,7 @@ export function App() {
                         onSelectPalace={handleSelectZiWeiPalace}
                         onSelectStar={handleSelectZiWeiStar}
                         onSelectMutagen={handleSelectZiWeiMutagen}
+                        onOpenGlossaryTerm={handleOpenGlossaryTerm}
                       />
                       <WesternChart
                         chart={westernChart}
@@ -653,6 +705,7 @@ export function App() {
                         onSelectHouse={handleSelectWesternHouse}
                         onSelectAspect={handleSelectWesternAspect}
                         onSelectSign={handleSelectWesternSign}
+                        onOpenGlossaryTerm={handleOpenGlossaryTerm}
                       />
                     </div>
                     <InspectorPanel
@@ -665,6 +718,7 @@ export function App() {
                           westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
                         )
                       }
+                      onOpenGlossaryTerm={handleOpenGlossaryTerm}
                     />
                   </div>
                 ) : (
@@ -681,6 +735,7 @@ export function App() {
                           onSelectPalace={handleSelectZiWeiPalace}
                           onSelectStar={handleSelectZiWeiStar}
                           onSelectMutagen={handleSelectZiWeiMutagen}
+                          onOpenGlossaryTerm={handleOpenGlossaryTerm}
                         />
                       ) : (
                         <WesternChart
@@ -693,6 +748,7 @@ export function App() {
                           onSelectHouse={handleSelectWesternHouse}
                           onSelectAspect={handleSelectWesternAspect}
                           onSelectSign={handleSelectWesternSign}
+                          onOpenGlossaryTerm={handleOpenGlossaryTerm}
                         />
                       )}
                     </div>
@@ -706,11 +762,14 @@ export function App() {
                           westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
                         )
                       }
+                      onOpenGlossaryTerm={handleOpenGlossaryTerm}
                     />
                   </div>
                 )}
               </div>
             )}
+
+            {activeRoom === 'glossary' && <GlossaryView initialTermId={glossaryTermId} />}
 
             {activeRoom === 'design-system' && <DesignSystemView />}
 
@@ -729,6 +788,7 @@ export function App() {
             )}
 
             {activeRoom !== 'chart' &&
+              activeRoom !== 'glossary' &&
               activeRoom !== 'design-system' &&
               activeRoom !== 'settings' && (
                 <section className="folio-panel folio-fiducial upcoming-preview animate-enter">
