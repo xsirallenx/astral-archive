@@ -1,5 +1,16 @@
 import { useRef, useState } from 'react';
-import { Download, Plus, Trash2, Upload, CheckCircle2, Database } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
+import {
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Download,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import type {
   BirthProfile,
   CalculationSettings,
@@ -9,32 +20,46 @@ import type {
   ZiWeiDayDivide,
   ZiWeiYearDivide,
 } from '../types/archive';
+import type { SyncStatus } from './CloudAccountModal';
 
 interface SettingsViewProps {
   settings: CalculationSettings;
   profiles: BirthProfile[];
   activeProfileId: string | null;
+  cloudUser: User | null;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
   onUpdateSettings: (next: CalculationSettings) => void;
   onSelectProfile: (id: string) => void;
   onDeleteProfile: (id: string) => void;
   onOpenNewProfileCeremony: () => void;
   onExportJson: () => void;
   onImportJson: (raw: string) => void;
+  onOpenCloudModal: () => void;
+  onManualSync: () => Promise<void>;
+  onClearLocalData: () => void;
 }
 
 export function SettingsView({
   settings,
   profiles,
   activeProfileId,
+  cloudUser,
+  syncStatus,
+  lastSyncedAt,
   onUpdateSettings,
   onSelectProfile,
   onDeleteProfile,
   onOpenNewProfileCeremony,
   onExportJson,
   onImportJson,
+  onOpenCloudModal,
+  onManualSync,
+  onClearLocalData,
 }: SettingsViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [confirmClearLocal, setConfirmClearLocal] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -43,7 +68,7 @@ export function SettingsView({
     reader.onload = () => {
       try {
         onImportJson(String(reader.result ?? ''));
-        setStatusMessage('已成功匯入星籍 JSON 備份檔案，所有人物與排盤規則皆已更新。');
+        setStatusMessage('已成功匯入星籍 JSON 備份檔案，所有人物、事件、日誌與排盤規則皆已還原。');
       } catch (err) {
         setStatusMessage(err instanceof Error ? err.message : '匯入失敗，請確認檔案格式。');
       }
@@ -55,12 +80,12 @@ export function SettingsView({
   return (
     <div className="page-container animate-enter">
       <div>
-        <div className="eyebrow">OBSERVATORY CALIBRATION · 排盤流派與檔案管理</div>
+        <div className="eyebrow">排盤流派 · 帳號同步與資料隱私</div>
         <h1 className="workspace-h1" style={{ marginTop: 4 }}>
-          排盤規則與私人檔案庫
+          排盤規則、帳號與檔案管理
         </h1>
-        <p style={{ color: 'var(--ink-muted)', margin: '6px 0 0', maxWidth: 740 }}>
-          所有命盤運算皆採確定性曆法與星曆演算法。切換下方規則後，個人命盤將即時重新計算並於介面明確標示所採流派與設定。
+        <p style={{ color: 'var(--ink-secondary)', margin: '6px 0 0', maxWidth: 760 }}>
+          所有命盤運算皆採確定性曆法與星曆演算法。你可以在此切換排盤流派、管理跨裝置雲端同步帳號，或匯出完整 JSON 備份。
         </p>
       </div>
 
@@ -82,11 +107,65 @@ export function SettingsView({
         </div>
       )}
 
+      {/* Account & Cloud Sync Panel */}
+      <section className="folio-panel folio-fiducial settings-card">
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <div>
+            <div className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <ShieldCheck size={12} /> 跨裝置雲端同步與隱私保護
+            </div>
+            <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 18 }}>
+              {cloudUser ? `已登入：${cloudUser.email}` : '目前為本機訪客模式（免登入可使用）'}
+            </h2>
+            <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+              {cloudUser
+                ? lastSyncedAt
+                  ? `Supabase RLS 帳號隔離啟用中 · 最近同步：${new Date(lastSyncedAt).toLocaleString('zh-TW', { hour12: false })}`
+                  : 'Supabase RLS 帳號隔離啟用中，所有變更將自動跨裝置同步。'
+                : '資料目前保存於此瀏覽器本機；登入 Email 帳號即可跨手機、平板與電腦自動同步，並支援本機資料安全遷移。'}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              type="button"
+              id="settings-cloud-account-btn"
+              className="btn"
+              onClick={onOpenCloudModal}
+            >
+              {cloudUser ? <Cloud size={14} /> : <CloudOff size={14} />}
+              {cloudUser ? '管理雲端帳號與隱私' : '登入／設定雲端同步'}
+            </button>
+            {cloudUser && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={syncStatus === 'syncing'}
+                onClick={async () => {
+                  await onManualSync();
+                  setStatusMessage('已完成雲端雙向同步。');
+                }}
+              >
+                <RefreshCw size={13} /> 立即同步
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Calculation Rules Grid */}
       <div className="settings-grid">
         {/* Zi Wei Rules */}
         <section className="folio-panel folio-fiducial settings-card">
-          <div className="eyebrow">ZI WEI DOU SHU · 紫微斗數排盤規則</div>
+          <div className="eyebrow">紫微斗數排盤規則</div>
           <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 18 }}>
             安星流派與分界設定
           </h2>
@@ -170,7 +249,6 @@ export function SettingsView({
                   ziwei: { ...settings.ziwei, fixLeap: e.target.checked },
                 })
               }
-              style={{ accentColor: '#DFC48D' }}
             />
             農曆閏月以十五日為界（前十五日歸當月，之後歸下月）
           </label>
@@ -178,7 +256,7 @@ export function SettingsView({
 
         {/* Western Rules */}
         <section className="folio-panel folio-fiducial settings-card">
-          <div className="eyebrow">WESTERN ASTROLOGY · 西洋占星排盤規則</div>
+          <div className="eyebrow">西洋占星排盤規則</div>
           <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 18 }}>
             黃道系統、宮位制與容許度
           </h2>
@@ -187,7 +265,7 @@ export function SettingsView({
             <span className="field-label">黃道座標系</span>
             <div
               className="field-input"
-              style={{ opacity: 0.85, display: 'flex', justifyContent: 'space-between' }}
+              style={{ opacity: 0.88, display: 'flex', justifyContent: 'space-between' }}
             >
               <span>回歸黃道（Tropical Zodiac）</span>
               <span className="tag">已啟用</span>
@@ -257,7 +335,7 @@ export function SettingsView({
           }}
         >
           <div>
-            <div className="eyebrow">LOCAL ARCHIVE STORAGE · 人物檔案與資料備份</div>
+            <div className="eyebrow">星籍備份與人物檔案管理</div>
             <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 18 }}>
               已儲存的星籍人物（{profiles.length}）
             </h2>
@@ -265,7 +343,7 @@ export function SettingsView({
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <button type="button" className="btn btn-sm" onClick={onOpenNewProfileCeremony}>
-              <Plus size={14} /> 新增人物（天球儀式）
+              <Plus size={14} /> 新增人物
             </button>
             <button
               type="button"
@@ -273,7 +351,7 @@ export function SettingsView({
               className="btn btn-sm"
               onClick={() => {
                 onExportJson();
-                setStatusMessage('已下載星籍 JSON 備份檔案，可用於跨裝置匯入或留存。');
+                setStatusMessage('已下載完整星籍 JSON 備份檔（包含人物、合盤、星空座標、人生事件與觀測日誌）。');
               }}
             >
               <Download size={14} /> 匯出 JSON 備份
@@ -329,7 +407,7 @@ export function SettingsView({
                       {isActive && <span className="tag">目前觀測中</span>}
                       {p.relationTag && <span className="tag tag-muted">{p.relationTag}</span>}
                     </div>
-                    <div className="font-mono-num" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                    <div className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
                       {p.birthDate} {p.timeUnknown ? '時間不明' : p.birthTime} · {p.birthPlace.name}（
                       {p.birthPlace.timezone}）
                     </div>
@@ -362,25 +440,41 @@ export function SettingsView({
           })}
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: 10,
-            padding: '11px 13px',
-            borderRadius: 'var(--radius-sm)',
-            background: 'rgba(6, 10, 20, 0.6)',
-            border: '1px solid var(--brass-hairline)',
-            fontSize: 12,
-            color: 'var(--ink-muted)',
-          }}
-        >
-          <Database size={15} color="var(--brass-antique)" style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>
-            目前採用本機 <code>LocalArchiveStorage</code> 儲存，並已抽象化{' '}
-            <code>ArchiveStorageProvider</code> 資料介面；所有私人命盤皆保留於你的瀏覽器端，第二階段可直接無縫銜接
-            Supabase Auth 與 PostgreSQL（含 RLS 權限隔離）達成跨裝置雲端同步。
+        <hr className="hairline-divider" />
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+            需要清空此瀏覽器的本機快取檔案？（不會影響已同步至雲端帳號的資料）
           </span>
+          {!confirmClearLocal ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-danger"
+              onClick={() => setConfirmClearLocal(true)}
+            >
+              <Trash2 size={13} /> 清除本機資料
+            </button>
+          ) : (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                onClick={() => {
+                  onClearLocalData();
+                  setConfirmClearLocal(false);
+                }}
+              >
+                確認清除並回到開場
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setConfirmClearLocal(false)}
+              >
+                取消
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </div>

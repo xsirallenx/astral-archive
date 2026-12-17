@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "astronomy-engine": "^2.1.19",
     "iztro": "^2.7.1",
     "lucide-react": "^1.92.0",
