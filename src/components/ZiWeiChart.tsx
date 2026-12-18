@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, Compass, Eye, EyeOff, GitBranch, Layers } from 'lucide-react';
 import {
   BRANCH_GRID_POSITION,
-  getPalaceSvgAnchor,
+  getPalaceCenterEdgeAnchor,
   getSanFangSiZhengIndices,
   type ZiWeiChartResult,
   type ZiWeiPalaceData,
@@ -58,6 +58,7 @@ export function ZiWeiChart({
 }: ZiWeiChartProps) {
   const [lineMode, setLineMode] = useState<LineMode>('sanfang');
   const [showLines, setShowLines] = useState(true);
+  const [dimCenterText, setDimCenterText] = useState(false);
   const [scope, setScope] = useState<HoroscopeScope>('natal');
 
   const activePalaceIdx = selectedPalaceIndex ?? chart.soulPalaceIndex;
@@ -165,6 +166,18 @@ export function ZiWeiChart({
         {showLines ? '連線已開' : '連線已關'}
       </button>
 
+      {showLines && (
+        <button
+          type="button"
+          id="ziwei-focus-lines-btn"
+          className={`btn btn-sm ${dimCenterText ? 'btn-ghost is-toggled' : 'btn-ghost'}`}
+          onClick={() => setDimCenterText((v) => !v)}
+          title="淡化中宮文字以便專注觀察完整三方四正與四化飛星線條"
+        >
+          {dimCenterText ? '恢復中宮文字' : '透視連線'}
+        </button>
+      )}
+
       {density !== 'overview' && (
         <div className="segmented" role="group" aria-label="運限層級">
           {(
@@ -253,113 +266,6 @@ export function ZiWeiChart({
         {/* 4x4 Observatory Square Board */}
         <div className="ziwei-board-frame">
           <div className="ziwei-grid">
-            {/* Dynamic SVG Overlay masked cleanly around the 2x2 center court so lines NEVER cross center text */}
-            {showLines && activePalace && (
-              <svg
-                className="ziwei-lines-svg"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <mask id="ziwei-center-cutout">
-                    <rect x="0" y="0" width="100" height="100" fill="white" />
-                    <rect x="25.2" y="25.2" width="49.6" height="49.6" fill="black" />
-                  </mask>
-                </defs>
-
-                <g
-                  key={`${activePalaceIdx}-${lineMode}`}
-                  mask="url(#ziwei-center-cutout)"
-                  className="ziwei-line-reveal"
-                >
-                  {lineMode === 'sanfang' &&
-                    (() => {
-                      const pSelf = getPalaceSvgAnchor(chart.palaces[sanFang.self].earthlyBranch);
-                      const pOpp = getPalaceSvgAnchor(chart.palaces[sanFang.opposite].earthlyBranch);
-                      const pTriA = getPalaceSvgAnchor(chart.palaces[sanFang.trineA].earthlyBranch);
-                      const pTriB = getPalaceSvgAnchor(chart.palaces[sanFang.trineB].earthlyBranch);
-                      return (
-                        <g>
-                          <polygon
-                            points={`${pSelf.x},${pSelf.y} ${pTriA.x},${pTriA.y} ${pTriB.x},${pTriB.y}`}
-                            fill="rgba(223, 196, 141, 0.05)"
-                            stroke="rgba(223, 196, 141, 0.52)"
-                            strokeWidth="0.34"
-                            strokeDasharray="1.1 0.8"
-                          />
-                          <line
-                            x1={pSelf.x}
-                            y1={pSelf.y}
-                            x2={pOpp.x}
-                            y2={pOpp.y}
-                            stroke="rgba(239, 224, 188, 0.72)"
-                            strokeWidth="0.42"
-                          />
-                          {[pSelf, pOpp, pTriA, pTriB].map((pt, i) => (
-                            <circle
-                              key={i}
-                              cx={pt.x}
-                              cy={pt.y}
-                              r={i === 0 ? 1.2 : 0.82}
-                              fill={i === 0 ? '#EFE0BC' : '#DFC48D'}
-                              opacity={i === 0 ? 0.95 : 0.78}
-                            />
-                          ))}
-                        </g>
-                      );
-                    })()}
-
-                  {lineMode === 'flying' &&
-                    activePalace.flyingMutagens.map((f, idx) => {
-                      const from = getPalaceSvgAnchor(activePalace.earthlyBranch);
-                      const targetP = chart.palaces[f.targetPalaceIndex];
-                      if (!targetP) return null;
-                      const to = getPalaceSvgAnchor(targetP.earthlyBranch);
-                      const color = MUTAGEN_COLORS[f.mutagen];
-
-                      if (f.isSelfMutaged) {
-                        return (
-                          <circle
-                            key={`${f.mutagen}-${idx}`}
-                            cx={from.x}
-                            cy={from.y}
-                            r={2.8 + idx * 0.8}
-                            fill="none"
-                            stroke={color}
-                            strokeWidth="0.45"
-                            strokeDasharray="0.9 0.5"
-                          />
-                        );
-                      }
-
-                      // Bend smoothly toward perimeter so arcs remain legible around the center court
-                      const mx =
-                        (from.x + to.x) / 2 +
-                        ((from.x + to.x) / 2 - 50) * 0.14 +
-                        (idx - 1.5) * 1.3;
-                      const my =
-                        (from.y + to.y) / 2 +
-                        ((from.y + to.y) / 2 - 50) * 0.14 +
-                        (idx - 1.5) * 1.3;
-
-                      return (
-                        <g key={`${f.mutagen}-${idx}`}>
-                          <path
-                            d={`M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`}
-                            fill="none"
-                            stroke={color}
-                            strokeWidth="0.46"
-                            strokeOpacity="0.86"
-                          />
-                          <circle cx={to.x} cy={to.y} r="1" fill={color} />
-                        </g>
-                      );
-                    })}
-                </g>
-              </svg>
-            )}
-
             {/* 12 Palaces placed strictly by Earthly Branch grid cell */}
             {chart.palaces.map((palace) => {
               const pos = BRANCH_GRID_POSITION[palace.earthlyBranch];
@@ -510,96 +416,249 @@ export function ZiWeiChart({
               );
             })}
 
-            {/* Central 2x2 Celestial Ledger (always sits cleanly above SVG lines) */}
+            {/* Central 2x2 Celestial Ledger + Unbroken Inner-Perimeter Connection Lines */}
             <div className="ziwei-center-court">
-              <div>
-                <div className="center-court-heading">
-                  <h3 className="center-court-name">{chart.profile.name}</h3>
-                  <span className="tag tag-muted">
-                    {chart.profile.gender === 'male' ? '乾造' : '坤造'} · 生肖{chart.zodiac}
-                  </span>
+              {showLines && activePalace && (
+                <svg
+                  className="ziwei-center-lines-svg"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <marker
+                      id="ziwei-arrow-opp"
+                      viewBox="0 0 8 8"
+                      refX="6.5"
+                      refY="4"
+                      markerWidth="5.2"
+                      markerHeight="5.2"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1 L 7 4 L 0 7 z" fill="#EFE0BC" />
+                    </marker>
+                    {(['祿', '權', '科', '忌'] as const).map((m) => (
+                      <marker
+                        key={m}
+                        id={`ziwei-arrow-${m}`}
+                        viewBox="0 0 8 8"
+                        refX="6.5"
+                        refY="4"
+                        markerWidth="5.4"
+                        markerHeight="5.4"
+                        orient="auto"
+                      >
+                        <path d="M 0 1 L 7 4 L 0 7 z" fill={MUTAGEN_COLORS[m]} />
+                      </marker>
+                    ))}
+                  </defs>
+
+                  <g key={`${activePalaceIdx}-${lineMode}`} className="ziwei-line-reveal">
+                    {lineMode === 'sanfang' &&
+                      (() => {
+                        const pSelf = getPalaceCenterEdgeAnchor(
+                          chart.palaces[sanFang.self].earthlyBranch
+                        );
+                        const pOpp = getPalaceCenterEdgeAnchor(
+                          chart.palaces[sanFang.opposite].earthlyBranch
+                        );
+                        const pTriA = getPalaceCenterEdgeAnchor(
+                          chart.palaces[sanFang.trineA].earthlyBranch
+                        );
+                        const pTriB = getPalaceCenterEdgeAnchor(
+                          chart.palaces[sanFang.trineB].earthlyBranch
+                        );
+                        return (
+                          <g>
+                            {/* Complete unbroken 三合 triangle */}
+                            <polygon
+                              points={`${pSelf.x},${pSelf.y} ${pTriA.x},${pTriA.y} ${pTriB.x},${pTriB.y}`}
+                              fill={
+                                dimCenterText
+                                  ? 'rgba(223, 196, 141, 0.085)'
+                                  : 'rgba(223, 196, 141, 0.04)'
+                              }
+                              stroke="rgba(223, 196, 141, 0.72)"
+                              strokeWidth="0.62"
+                              strokeDasharray="2.2 1.4"
+                              vectorEffect="non-scaling-stroke"
+                            />
+                            {/* Complete unbroken 對宮 axis with arrowhead */}
+                            <line
+                              x1={pSelf.x}
+                              y1={pSelf.y}
+                              x2={pOpp.x}
+                              y2={pOpp.y}
+                              stroke="rgba(242, 226, 188, 0.88)"
+                              strokeWidth="0.95"
+                              markerEnd="url(#ziwei-arrow-opp)"
+                              vectorEffect="non-scaling-stroke"
+                            />
+                            {/* Anchor beads touching each palace's inner border */}
+                            <circle
+                              cx={pSelf.x}
+                              cy={pSelf.y}
+                              r="2.4"
+                              fill="rgba(239, 224, 188, 0.25)"
+                              stroke="#EFE0BC"
+                              strokeWidth="0.55"
+                            />
+                            {[pSelf, pOpp, pTriA, pTriB].map((pt, i) => (
+                              <circle
+                                key={i}
+                                cx={pt.x}
+                                cy={pt.y}
+                                r={i === 0 ? 1.45 : 1.15}
+                                fill={i === 0 ? '#FFF4D6' : '#DFC48D'}
+                              />
+                            ))}
+                          </g>
+                        );
+                      })()}
+
+                    {lineMode === 'flying' &&
+                      activePalace.flyingMutagens.map((f, idx) => {
+                        const from = getPalaceCenterEdgeAnchor(activePalace.earthlyBranch);
+                        const targetP = chart.palaces[f.targetPalaceIndex];
+                        if (!targetP) return null;
+                        const to = getPalaceCenterEdgeAnchor(targetP.earthlyBranch);
+                        const color = MUTAGEN_COLORS[f.mutagen];
+
+                        if (f.isSelfMutaged) {
+                          return (
+                            <circle
+                              key={`${f.mutagen}-${idx}`}
+                              cx={from.x}
+                              cy={from.y}
+                              r={3.2 + idx * 1.1}
+                              fill="none"
+                              stroke={color}
+                              strokeWidth="0.7"
+                              strokeDasharray="1.6 0.9"
+                              vectorEffect="non-scaling-stroke"
+                            />
+                          );
+                        }
+
+                        // Gentle curve bowing slightly outward so all 4 flying arrows fan cleanly
+                        const midX = (from.x + to.x) / 2;
+                        const midY = (from.y + to.y) / 2;
+                        const dx = to.x - from.x;
+                        const dy = to.y - from.y;
+                        const len = Math.hypot(dx, dy) || 1;
+                        const bend = (idx - 1.5) * 6.5;
+                        const ctrlX = Math.max(6, Math.min(94, midX + (-dy / len) * bend));
+                        const ctrlY = Math.max(6, Math.min(94, midY + (dx / len) * bend));
+
+                        return (
+                          <g key={`${f.mutagen}-${idx}`}>
+                            <path
+                              d={`M ${from.x} ${from.y} Q ${ctrlX} ${ctrlY} ${to.x} ${to.y}`}
+                              fill="none"
+                              stroke={color}
+                              strokeWidth="0.95"
+                              strokeOpacity={dimCenterText ? 0.96 : 0.82}
+                              markerEnd={`url(#ziwei-arrow-${f.mutagen})`}
+                              vectorEffect="non-scaling-stroke"
+                            />
+                            <circle cx={from.x} cy={from.y} r="1.2" fill="#EFE0BC" />
+                          </g>
+                        );
+                      })}
+                  </g>
+                </svg>
+              )}
+
+              <div className={`ziwei-center-content ${dimCenterText ? 'is-dimmed' : ''}`}>
+                <div>
+                  <div className="center-court-heading">
+                    <h3 className="center-court-name">{chart.profile.name}</h3>
+                    <span className="tag tag-muted">
+                      {chart.profile.gender === 'male' ? '乾造' : '坤造'} · 生肖{chart.zodiac}
+                    </span>
+                  </div>
+
+                  <div className="center-court-facts">
+                    <div className="center-fact-row">
+                      <span className="center-fact-k">陽曆</span>
+                      <span className="center-fact-v font-mono-num">{formatZhDate(chart.solarDate)}</span>
+                    </div>
+                    <div className="center-fact-row">
+                      <span className="center-fact-k">農曆</span>
+                      <span className="center-fact-v">{chart.lunarDate}</span>
+                    </div>
+                    <div className="center-fact-row">
+                      <span className="center-fact-k">干支</span>
+                      <span className="center-fact-v">{chart.chineseDate}</span>
+                    </div>
+                    <div className="center-fact-row">
+                      <span className="center-fact-k">時辰</span>
+                      <span className="center-fact-v">
+                        {chart.timeUnknown ? '時辰不明' : `${chart.timeName} (${chart.timeRange})`}
+                      </span>
+                    </div>
+                    <div className="center-fact-row">
+                      <span className="center-fact-k">命主 / 身主</span>
+                      <span className="center-fact-v">
+                        {chart.soulStar} / {chart.bodyStar}
+                      </span>
+                    </div>
+                    <div className="center-fact-row">
+                      <span className="center-fact-k">命宮 / 身宮</span>
+                      <span className="center-fact-v">
+                        {chart.soulBranch} / {chart.bodyBranch}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="center-court-facts">
-                  <div className="center-fact-row">
-                    <span className="center-fact-k">陽曆</span>
-                    <span className="center-fact-v font-mono-num">{formatZhDate(chart.solarDate)}</span>
+                <div>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginBottom: 6 }}>
+                    生年四化（點擊高亮星曜與解讀）
                   </div>
-                  <div className="center-fact-row">
-                    <span className="center-fact-k">農曆</span>
-                    <span className="center-fact-v">{chart.lunarDate}</span>
+                  <div className="center-mutagens-bar">
+                    {chart.natalMutagens.map((m) => (
+                      <button
+                        key={`${m.mutagen}-${m.starName}`}
+                        type="button"
+                        className="center-mutagen-chip"
+                        onClick={() => {
+                          const p = chart.palaces[m.palaceIndex];
+                          if (p) onSelectMutagen(m.mutagen, m.starName, p);
+                        }}
+                      >
+                        <span className={`mutagen-badge mutagen-${m.mutagen}`}>{m.mutagen}</span>
+                        <span>{m.starName}</span>
+                        <span style={{ color: 'var(--ink-muted)', fontSize: 11 }}>({m.palaceName})</span>
+                      </button>
+                    ))}
                   </div>
-                  <div className="center-fact-row">
-                    <span className="center-fact-k">干支</span>
-                    <span className="center-fact-v">{chart.chineseDate}</span>
-                  </div>
-                  <div className="center-fact-row">
-                    <span className="center-fact-k">時辰</span>
-                    <span className="center-fact-v">
-                      {chart.timeUnknown ? '時辰不明' : `${chart.timeName} (${chart.timeRange})`}
-                    </span>
-                  </div>
-                  <div className="center-fact-row">
-                    <span className="center-fact-k">命主 / 身主</span>
-                    <span className="center-fact-v">
-                      {chart.soulStar} / {chart.bodyStar}
-                    </span>
-                  </div>
-                  <div className="center-fact-row">
-                    <span className="center-fact-k">命宮 / 身宮</span>
-                    <span className="center-fact-v">
-                      {chart.soulBranch} / {chart.bodyBranch}
-                    </span>
-                  </div>
-                </div>
-              </div>
 
-              <div>
-                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginBottom: 6 }}>
-                  生年四化（點擊高亮星曜與解讀）
-                </div>
-                <div className="center-mutagens-bar">
-                  {chart.natalMutagens.map((m) => (
-                    <button
-                      key={`${m.mutagen}-${m.starName}`}
-                      type="button"
-                      className="center-mutagen-chip"
-                      onClick={() => {
-                        const p = chart.palaces[m.palaceIndex];
-                        if (p) onSelectMutagen(m.mutagen, m.starName, p);
+                  {density !== 'overview' && scope !== 'natal' && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        paddingTop: 7,
+                        borderTop: '1px solid var(--brass-hairline)',
+                        fontSize: 11.5,
+                        color: 'var(--ink-secondary)',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
+                        gap: 4,
                       }}
                     >
-                      <span className={`mutagen-badge mutagen-${m.mutagen}`}>{m.mutagen}</span>
-                      <span>{m.starName}</span>
-                      <span style={{ color: 'var(--ink-muted)', fontSize: 11 }}>({m.palaceName})</span>
-                    </button>
-                  ))}
+                      <span>
+                        流運基準：<strong className="font-mono-num">{formatZhDate(chart.horoscope.targetDate)}</strong>
+                      </span>
+                      <span style={{ color: 'var(--gold-champagne)' }}>
+                        大限 {chart.horoscope.decadal.heavenlyStem}
+                        {chart.horoscope.decadal.earthlyBranch} · 流年 {chart.horoscope.yearly.heavenlyStem}
+                        {chart.horoscope.yearly.earthlyBranch}
+                      </span>
+                    </div>
+                  )}
                 </div>
-
-                {density !== 'overview' && scope !== 'natal' && (
-                  <div
-                    style={{
-                      marginTop: 8,
-                      paddingTop: 7,
-                      borderTop: '1px solid var(--brass-hairline)',
-                      fontSize: 11.5,
-                      color: 'var(--ink-secondary)',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      justifyContent: 'space-between',
-                      gap: 4,
-                    }}
-                  >
-                    <span>
-                      流運基準：<strong className="font-mono-num">{formatZhDate(chart.horoscope.targetDate)}</strong>
-                    </span>
-                    <span style={{ color: 'var(--gold-champagne)' }}>
-                      大限 {chart.horoscope.decadal.heavenlyStem}
-                      {chart.horoscope.decadal.earthlyBranch} · 流年 {chart.horoscope.yearly.heavenlyStem}
-                      {chart.horoscope.yearly.earthlyBranch}
-                    </span>
-                  </div>
-                )}
               </div>
             </div>
           </div>

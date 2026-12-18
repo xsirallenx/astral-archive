@@ -130,6 +130,31 @@ export function getPalaceSvgAnchor(branch: string): { x: number; y: number } {
 }
 
 /**
+ * Exact anchor coordinates (in 0..100 SVG space of the 2×2 center court)
+ * where each of the 12 surrounding palaces meets the center frame.
+ * Keeps 三方四正 & 飛化 lines 100% continuous and unbroken without crossing
+ * over palace star labels or getting clipped by the center box.
+ */
+export function getPalaceCenterEdgeAnchor(branch: string): { x: number; y: number } {
+  const pad = 1.6;
+  const map: Record<string, { x: number; y: number }> = {
+    巳: { x: pad, y: pad },
+    午: { x: 25, y: pad },
+    未: { x: 75, y: pad },
+    申: { x: 100 - pad, y: pad },
+    酉: { x: 100 - pad, y: 25 },
+    戌: { x: 100 - pad, y: 75 },
+    亥: { x: 100 - pad, y: 100 - pad },
+    子: { x: 75, y: 100 - pad },
+    丑: { x: 25, y: 100 - pad },
+    寅: { x: pad, y: 100 - pad },
+    卯: { x: pad, y: 75 },
+    辰: { x: pad, y: 25 },
+  };
+  return map[branch] ?? { x: 50, y: 50 };
+}
+
+/**
  * Ensures palace titles cleanly end with a single 「宮」 (avoids 「命宮宮」).
  */
 export function formatPalaceTitle(name: string): string {
