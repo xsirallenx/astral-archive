@@ -160,7 +160,12 @@ export async function pullCloudArchive(
     updatedAt: r.updated_at,
   }));
 
-  const rawSettings = prefsRes.data?.settings as Partial<CalculationSettings> | undefined;
+  const rawSettings = prefsRes.data?.settings as
+    | (Partial<CalculationSettings> & {
+        _customGroups?: string[];
+        _customNotes?: Record<string, string>;
+      })
+    | undefined;
   const settings: CalculationSettings = {
     ziwei: { ...DEFAULT_CALCULATION_SETTINGS.ziwei, ...(rawSettings?.ziwei ?? {}) },
     western: { ...DEFAULT_CALCULATION_SETTINGS.western, ...(rawSettings?.western ?? {}) },
@@ -170,8 +175,20 @@ export async function pullCloudArchive(
     ? {
         positions: (constRes.data.positions as ConstellationState['positions']) ?? {},
         links: Array.isArray(constRes.data.links) ? (constRes.data.links as ConstellationLink[]) : [],
+        customGroups: Array.isArray(rawSettings?._customGroups) ? rawSettings._customGroups : undefined,
+        customNotes:
+          rawSettings?._customNotes && typeof rawSettings._customNotes === 'object'
+            ? rawSettings._customNotes
+            : undefined,
       }
-    : EMPTY_CONSTELLATION;
+    : {
+        ...EMPTY_CONSTELLATION,
+        customGroups: Array.isArray(rawSettings?._customGroups) ? rawSettings._customGroups : undefined,
+        customNotes:
+          rawSettings?._customNotes && typeof rawSettings._customNotes === 'object'
+            ? rawSettings._customNotes
+            : undefined,
+      };
 
   const prefActiveId = (prefsRes.data?.active_profile_id as string | null) ?? null;
   const activeProfileId =
@@ -214,7 +231,11 @@ export async function pushCloudArchive(
       {
         user_id: userId,
         active_profile_id: snapshot.activeProfileId,
-        settings: snapshot.settings,
+        settings: {
+          ...snapshot.settings,
+          _customGroups: snapshot.constellation.customGroups ?? [],
+          _customNotes: snapshot.constellation.customNotes ?? {},
+        },
         updated_at: now,
       },
       { onConflict: 'user_id' }
@@ -395,12 +416,25 @@ export function mergeArchiveSnapshots(
   cloud.constellation.links.forEach((l) => linkMap.set(l.id, l));
   local.constellation.links.forEach((l) => linkMap.set(l.id, l));
 
+  const mergedGroups = Array.from(
+    new Set([
+      ...(cloud.constellation.customGroups ?? []),
+      ...(local.constellation.customGroups ?? []),
+    ])
+  );
+  const mergedNotes: Record<string, string> = {
+    ...(cloud.constellation.customNotes ?? {}),
+    ...(local.constellation.customNotes ?? {}),
+  };
+
   const constellation: ConstellationState = {
     positions: {
       ...cloud.constellation.positions,
       ...local.constellation.positions,
     },
     links: Array.from(linkMap.values()),
+    customGroups: mergedGroups.length > 0 ? mergedGroups : undefined,
+    customNotes: Object.keys(mergedNotes).length > 0 ? mergedNotes : undefined,
   };
 
   const preferredActive = cloud.activeProfileId || local.activeProfileId;

@@ -431,3 +431,221 @@ export function computeLifeTimeline(
     westernCycles,
   };
 }
+
+// =========================================================================
+// Stage 5: Deterministic 7-Day, 30-Day & Annual Transit Forecast Engine
+// =========================================================================
+
+export type ForecastRange = '7d' | '30d' | 'year';
+
+export interface ForecastTransitPeak {
+  id: string;
+  date: string; // YYYY-MM-DD
+  transitPlanet: PlanetPosition;
+  natalPlanet: PlanetPosition;
+  aspect: AspectDefinition;
+  orb: number;
+  note: string;
+}
+
+export interface ForecastLunarPeak {
+  date: string;
+  phase: '新月' | '滿月';
+  signName: string;
+  signGlyph: string;
+  degree: string;
+}
+
+export interface ForecastRetrogradeSpan {
+  planetId: PlanetId;
+  planetName: string;
+  planetGlyph: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface ForecastZiWeiPulse {
+  date: string;
+  label: string;
+  palaceName: string;
+  stemBranch: string;
+}
+
+export interface TransitForecastResult {
+  range: ForecastRange;
+  startDate: string;
+  endDate: string;
+  transitPeaks: ForecastTransitPeak[];
+  lunarPeaks: ForecastLunarPeak[];
+  retrogrades: ForecastRetrogradeSpan[];
+  ziweiPulses: ForecastZiWeiPulse[];
+}
+
+function toIsoYmd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function computeTransitForecast(
+  profile: BirthProfile,
+  settings: CalculationSettings,
+  baseDateStr: string,
+  range: ForecastRange
+): TransitForecastResult {
+  const [by, bm, bd] = baseDateStr.split('-').map(Number);
+  const startDt =
+    range === 'year'
+      ? new Date(by || new Date().getFullYear(), 0, 1, 12, 0, 0)
+      : new Date(by || new Date().getFullYear(), (bm || 1) - 1, bd || 1, 12, 0, 0);
+
+  const sampleDates: Date[] = [];
+  if (range === '7d') {
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startDt.getTime());
+      d.setDate(d.getDate() + i);
+      sampleDates.push(d);
+    }
+  } else if (range === '30d') {
+    for (let i = 0; i < 30; i += 2) {
+      const d = new Date(startDt.getTime());
+      d.setDate(d.getDate() + i);
+      sampleDates.push(d);
+    }
+  } else {
+    // Full year: 1st & 15th of each month (24 astronomical checkpoints)
+    const yr = startDt.getFullYear();
+    for (let m = 0; m < 12; m++) {
+      sampleDates.push(new Date(yr, m, 1, 12, 0, 0));
+      sampleDates.push(new Date(yr, m, 15, 12, 0, 0));
+    }
+  }
+
+  const natalWestern = computeWesternChart(profile, settings.western);
+  const natalCore = natalWestern.planets.filter((p) => p.id !== 'northNode');
+
+  // Track best (minimum orb) hit per (transitPlanet, natalPlanet, aspect)
+  const bestPeakMap = new Map<string, ForecastTransitPeak>();
+  const lunarPeaks: ForecastLunarPeak[] = [];
+  const retroMap = new Map<PlanetId, { name: string; glyph: string; dates: string[] }>();
+
+  const maxOrb = range === '7d' ? 2.4 : range === '30d' ? 2.0 : 2.6;
+  const skipTransitIds: PlanetId[] =
+    range === 'year' ? ['moon', 'sun', 'mercury', 'northNode'] : ['moon', 'northNode'];
+
+  let prevMoonPhase = -1;
+
+  for (const dt of sampleDates) {
+    const iso = toIsoYmd(dt);
+    const sky = computeSkyPlanetsAtDate(dt);
+
+    // 1. Retrogrades
+    for (const p of sky) {
+      if (p.id === 'sun' || p.id === 'moon' || p.id === 'northNode') continue;
+      if (p.retrograde) {
+        const entry = retroMap.get(p.id) ?? { name: p.name, glyph: p.glyph, dates: [] };
+        entry.dates.push(iso);
+        retroMap.set(p.id, entry);
+      }
+    }
+
+    // 2. Lunar New/Full Moon peaks
+    const phase = Astronomy.MoonPhase(dt);
+    const moon = sky.find((p) => p.id === 'moon');
+    if (moon) {
+      const nearNew = phase < 18 || phase > 342;
+      const nearFull = Math.abs(phase - 180) < 18;
+      if ((nearNew || nearFull) && prevMoonPhase >= 0) {
+        const kind: '新月' | '滿月' = nearNew ? '新月' : '滿月';
+        const lastLunar = lunarPeaks[lunarPeaks.length - 1];
+        if (!lastLunar || lastLunar.phase !== kind) {
+          lunarPeaks.push({
+            date: iso,
+            phase: kind,
+            signName: moon.sign.name,
+            signGlyph: moon.sign.glyph,
+            degree: moon.formattedDegree,
+          });
+        }
+      }
+    }
+    prevMoonPhase = phase;
+
+    // 3. Transit-to-Natal peaks
+    for (const tp of sky) {
+      if (skipTransitIds.includes(tp.id)) continue;
+      for (const np of natalCore) {
+        const sep = Math.abs(angleDeltaSigned(tp.longitude, np.longitude));
+        for (const def of ASPECT_DEFINITIONS) {
+          const orb = Math.abs(sep - def.angle);
+          if (orb <= maxOrb) {
+            const key = `${tp.id}-${np.id}-${def.id}`;
+            const existing = bestPeakMap.get(key);
+            if (!existing || orb < existing.orb) {
+              bestPeakMap.set(key, {
+                id: `${key}-${iso}`,
+                date: iso,
+                transitPlanet: tp,
+                natalPlanet: np,
+                aspect: def,
+                orb: Number(orb.toFixed(2)),
+                note:
+                  def.harmony === 'soft'
+                    ? `行運${tp.name}與本命${np.name}形成流暢${def.name}，適合順勢展開對話、整理靈感或推進計畫。`
+                    : def.harmony === 'hard'
+                      ? `行運${tp.name}觸動本命${np.name}形成張力${def.name}，提醒放慢步調、看見界線與內在真正需求。`
+                      : `行運${tp.name}與本命${np.name}精準${def.name}，能量高度集中，適合作為此階段的核心焦點。`,
+              });
+            }
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const transitPeaks = Array.from(bestPeakMap.values())
+    .sort((a, b) => a.date.localeCompare(b.date) || a.orb - b.orb)
+    .slice(0, range === '7d' ? 10 : range === '30d' ? 14 : 18);
+
+  const retrogrades: ForecastRetrogradeSpan[] = Array.from(retroMap.entries()).map(
+    ([planetId, info]) => ({
+      planetId,
+      planetName: info.name,
+      planetGlyph: info.glyph,
+      startDate: info.dates[0],
+      endDate: info.dates[info.dates.length - 1],
+    })
+  );
+
+  // 4. Zi Wei flow snapshots (daily for 7d, weekly for 30d, monthly for year)
+  const ziweiPulses: ForecastZiWeiPulse[] = [];
+  const zwSampleIndices =
+    range === '7d'
+      ? sampleDates.map((_, i) => i)
+      : range === '30d'
+        ? [0, 3, 7, 11, 14].filter((i) => i < sampleDates.length)
+        : Array.from({ length: 12 }, (_, m) => m * 2).filter((i) => i < sampleDates.length);
+
+  for (const idx of zwSampleIndices) {
+    const dt = sampleDates[idx];
+    const zw = computeZiWeiChart(profile, settings.ziwei, dt);
+    const scopeInfo = range === 'year' ? zw.horoscope.monthly : zw.horoscope.daily;
+    const palace = zw.palaces[scopeInfo.palaceIndex];
+    ziweiPulses.push({
+      date: toIsoYmd(dt),
+      label: range === 'year' ? `${dt.getMonth() + 1} 月流月` : `流日`,
+      palaceName: palace ? `${palace.name.endsWith('宮') ? palace.name : `${palace.name}宮`}` : '命宮',
+      stemBranch: `${scopeInfo.heavenlyStem}${scopeInfo.earthlyBranch}`,
+    });
+  }
+
+  return {
+    range,
+    startDate: toIsoYmd(sampleDates[0]),
+    endDate: toIsoYmd(sampleDates[sampleDates.length - 1]),
+    transitPeaks,
+    lunarPeaks: lunarPeaks.slice(0, range === 'year' ? 12 : 4),
+    retrogrades,
+    ziweiPulses,
+  };
+}
+

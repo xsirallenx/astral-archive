@@ -156,6 +156,8 @@ export interface ConstellationState {
   links: ConstellationLink[];
   /** Stage 3: User-created custom star cluster names */
   customGroups?: string[];
+  /** Stage 5: Private user notes keyed by `${profileId}:${targetKey}` */
+  customNotes?: Record<string, string>;
 }
 
 export interface ArchiveExportPayload {

@@ -9,7 +9,11 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { computeDailyObservatory } from '../engines/transits';
+import {
+  computeDailyObservatory,
+  computeTransitForecast,
+  type ForecastRange,
+} from '../engines/transits';
 import { formatPalaceTitle } from '../engines/ziwei';
 import type {
   BirthProfile,
@@ -159,6 +163,27 @@ export function TodayView({
     window.setTimeout(() => setSavedNotice(false), 2600);
   };
 
+  const [viewTab, setViewTab] = useState<'daily' | 'forecast'>('daily');
+  const [forecastRange, setForecastRange] = useState<ForecastRange>('7d');
+
+  const forecast = useMemo(() => {
+    if (viewTab !== 'forecast') return null;
+    return computeTransitForecast(profile, settings, selectedDate, forecastRange);
+  }, [viewTab, profile, settings, selectedDate, forecastRange]);
+
+  const journalStats = useMemo(() => {
+    const counts: Record<JournalAlignment, number> = {
+      aligned: 0,
+      partial: 0,
+      'not-aligned': 0,
+      unsure: 0,
+    };
+    profileJournal.forEach((j) => {
+      counts[j.alignment] = (counts[j.alignment] ?? 0) + 1;
+    });
+    return counts;
+  }, [profileJournal]);
+
   const sun = daily.skyPlanets.find((p) => p.id === 'sun');
   const moon = daily.skyPlanets.find((p) => p.id === 'moon');
   const mutagenLabels = ['祿', '權', '科', '忌'] as const;
@@ -168,9 +193,9 @@ export function TodayView({
       {/* Header & Time-Travel Date Switcher */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">今日天象與時間旅行</div>
+          <div className="eyebrow">今日天象・行運預報與觀測日誌</div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
-            {profile.name} 的每日星象觀測台
+            {profile.name} 的星象觀測台
           </h1>
           <div className="workspace-meta" style={{ marginTop: 4 }}>
             <span>農曆 {daily.ziwei.horoscope.lunarDate}</span>
@@ -185,6 +210,25 @@ export function TodayView({
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <div className="segmented" role="group" aria-label="觀測台分頁">
+            <button
+              type="button"
+              id="today-tab-daily"
+              className={`segmented-btn ${viewTab === 'daily' ? 'is-active' : ''}`}
+              onClick={() => setViewTab('daily')}
+            >
+              當日觀測
+            </button>
+            <button
+              type="button"
+              id="today-tab-forecast"
+              className={`segmented-btn ${viewTab === 'forecast' ? 'is-active' : ''}`}
+              onClick={() => setViewTab('forecast')}
+            >
+              行運預報（7日/30日/年度）
+            </button>
+          </div>
+
           <button
             type="button"
             className="btn btn-sm"
@@ -222,8 +266,184 @@ export function TodayView({
         </div>
       </div>
 
+      {/* Stage 5: 7-Day / 30-Day / Annual Transit Forecast Mode */}
+      {viewTab === 'forecast' && forecast && (
+        <div className="phase2-stack animate-enter" id="transit-forecast-section">
+          <section className="folio-panel folio-fiducial phase2-card">
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div>
+                <div className="eyebrow">真實星曆行運預報</div>
+                <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 18, color: 'var(--gold-bright)' }}>
+                  {formatZhDate(forecast.startDate)} — {formatZhDate(forecast.endDate)}
+                </h2>
+              </div>
+              <div className="segmented" role="group" aria-label="預報區間選擇">
+                {(
+                  [
+                    ['7d', '未來 7 日'],
+                    ['30d', '未來 30 日'],
+                    ['year', `${selectedDate.slice(0, 4)} 年度行運`],
+                  ] as Array<[ForecastRange, string]>
+                ).map(([rk, lbl]) => (
+                  <button
+                    key={rk}
+                    type="button"
+                    id={`forecast-range-${rk}`}
+                    className={`segmented-btn ${forecastRange === rk ? 'is-active' : ''}`}
+                    onClick={() => setForecastRange(rk)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Lunar Peaks & Retrogrades Strip */}
+            <div className="forecast-grid">
+              <div className="inspector-tip-box">
+                <div style={{ fontWeight: 600, color: 'var(--gold-champagne)', marginBottom: 6 }}>
+                  期間新月／滿月關鍵節點（{forecast.lunarPeaks.length}）
+                </div>
+                {forecast.lunarPeaks.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>此短期區間內無精準朔望月相峰點。</div>
+                ) : (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {forecast.lunarPeaks.map((lp, idx) => (
+                      <button
+                        key={`${lp.date}-${idx}`}
+                        type="button"
+                        className="filter-pill"
+                        onClick={() => {
+                          setSelectedDate(lp.date);
+                          setViewTab('daily');
+                        }}
+                      >
+                        <span className="font-mono-num">{lp.date.slice(5)}</span> · {lp.phase}（{lp.signName}）
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="inspector-tip-box">
+                <div style={{ fontWeight: 600, color: '#dfa69c', marginBottom: 6 }}>
+                  期間行星逆行觀測（{forecast.retrogrades.length}）
+                </div>
+                {forecast.retrogrades.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>期間內主要行星皆維持順行。</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+                    {forecast.retrogrades.map((r) => (
+                      <div key={r.planetId}>
+                        <span className="astro-glyph" style={{ color: '#dfa69c', marginRight: 5 }}>
+                          {r.planetGlyph}
+                        </span>
+                        <strong>{r.planetName} ℞</strong>
+                        <span className="font-mono-num" style={{ color: 'var(--ink-muted)', marginLeft: 8 }}>
+                          {r.startDate === r.endDate
+                            ? formatZhDate(r.startDate)
+                            : `${r.startDate.slice(5)} ～ ${r.endDate.slice(5)}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Western Exact Transit-to-Natal Peaks */}
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 8 }}>
+                西洋行運對 {profile.name} 本命盤高峰相位（點擊跳轉當日觀測）
+              </div>
+              <div className="inspector-list">
+                {forecast.transitPeaks.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
+                    此區間內無緊密外行星觸發，屬於平穩累積的日常節奏。
+                  </div>
+                ) : (
+                  forecast.transitPeaks.map((pk) => (
+                    <button
+                      key={pk.id}
+                      type="button"
+                      className="inspector-list-item"
+                      style={{ alignItems: 'flex-start', textAlign: 'left', flexDirection: 'column', gap: 4 }}
+                      onClick={() => {
+                        setSelectedDate(pk.date);
+                        setViewTab('daily');
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: 8, flexWrap: 'wrap' }}>
+                        <span>
+                          <strong className="font-mono-num" style={{ color: 'var(--gold-bright)', marginRight: 8 }}>
+                            {formatZhDate(pk.date)}
+                          </strong>
+                          行運{pk.transitPlanet.name}{' '}
+                          <span className="astro-glyph" style={{ color: 'var(--gold-champagne)' }}>
+                            {pk.aspect.glyph}
+                          </span>{' '}
+                          本命{pk.natalPlanet.name}（{pk.aspect.name}）
+                        </span>
+                        <span className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                          最近容許 {pk.orb.toFixed(1)}°
+                        </span>
+                      </div>
+                      <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{pk.note}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Zi Wei Daily / Monthly Flow Strip */}
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 8 }}>
+                紫微{forecastRange === 'year' ? '各月流月宮位推移' : '流日宮位節奏'}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {forecast.ziweiPulses.map((zp, i) => (
+                  <button
+                    key={`${zp.date}-${i}`}
+                    type="button"
+                    className="filter-pill"
+                    onClick={() => {
+                      setSelectedDate(zp.date);
+                      setViewTab('daily');
+                    }}
+                  >
+                    <span className="font-mono-num">{forecastRange === 'year' ? zp.label : zp.date.slice(5)}</span>
+                    <span>
+                      · {zp.stemBranch} {zp.palaceName}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Journal Alignment Summary */}
+          {profileJournal.length > 0 && (
+            <section className="folio-panel phase2-card">
+              <div className="eyebrow">命理觀測日誌累積統計（共 {profileJournal.length} 篇）</div>
+              <div className="almanac-stat-strip">
+                {ALIGNMENT_OPTIONS.map((opt) => (
+                  <div key={opt.id} className="almanac-stat-card">
+                    <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{opt.label}</span>
+                    <strong className="font-mono-num" style={{ fontSize: 22, color: 'var(--gold-bright)' }}>
+                      {journalStats[opt.id]} 篇
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
       {/* Hero Celestial Summary Card */}
-      <section className="folio-panel folio-fiducial phase2-hero">
+      {viewTab === 'daily' && (
+        <>
+          <section className="folio-panel folio-fiducial phase2-hero">
         <div className="today-hero-left">
           <MoonPhaseDisc phaseAngle={daily.moonPhase.angle} />
           <div>
@@ -550,9 +770,11 @@ export function TodayView({
                 ))}
               </div>
             </div>
-          </>
-        )}
-      </section>
+            </>
+          )}
+        </section>
+        </>
+      )}
     </div>
   );
 }

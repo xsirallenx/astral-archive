@@ -209,6 +209,11 @@ export class LocalArchiveStorage implements ArchiveStorageProvider {
       return {
         positions: parsed?.positions && typeof parsed.positions === 'object' ? parsed.positions : {},
         links: Array.isArray(parsed?.links) ? parsed.links : [],
+        customGroups: Array.isArray(parsed?.customGroups) ? parsed.customGroups : undefined,
+        customNotes:
+          parsed?.customNotes && typeof parsed.customNotes === 'object'
+            ? parsed.customNotes
+            : undefined,
       };
     } catch {
       return EMPTY_CONSTELLATION;
@@ -256,6 +261,13 @@ export class LocalArchiveStorage implements ArchiveStorageProvider {
     const constellation: ConstellationState = {
       positions: parsed.constellation?.positions ?? {},
       links: Array.isArray(parsed.constellation?.links) ? parsed.constellation.links : [],
+      customGroups: Array.isArray(parsed.constellation?.customGroups)
+        ? parsed.constellation.customGroups
+        : undefined,
+      customNotes:
+        parsed.constellation?.customNotes && typeof parsed.constellation.customNotes === 'object'
+          ? parsed.constellation.customNotes
+          : undefined,
     };
 
     this.saveProfiles(profiles);

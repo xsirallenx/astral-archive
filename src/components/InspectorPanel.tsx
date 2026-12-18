@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, PanelRightClose, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen, Check, ChevronDown, ChevronUp, Edit3, PanelRightClose, Sparkles } from 'lucide-react';
 import {
   ASPECT_KNOWLEDGE,
   WESTERN_HOUSE_KNOWLEDGE,
@@ -31,12 +31,94 @@ export type InspectionTarget =
 
 interface InspectorPanelProps {
   target: InspectionTarget | null;
+  profileId?: string;
+  customNotes?: Record<string, string>;
+  onSaveCustomNote?: (noteKey: string, text: string) => void;
   onSelectZiWeiPalace?: (palace: ZiWeiPalaceData) => void;
   onSelectZiWeiStar?: (star: ZiWeiStarData, palace: ZiWeiPalaceData) => void;
   onSelectWesternAspect?: (aspect: ChartAspect) => void;
   onSelectWesternPlanet?: (planet: PlanetPosition) => void;
   onOpenGlossaryTerm: (termId: string) => void;
   onCollapse?: () => void;
+}
+
+function getInspectionNoteKey(profileId: string, target: InspectionTarget): { key: string; label: string } {
+  switch (target.kind) {
+    case 'ziwei-palace':
+      return { key: `${profileId}:zw-palace:${target.palace.name}`, label: formatPalaceTitle(target.palace.name) };
+    case 'ziwei-star':
+      return { key: `${profileId}:zw-star:${target.star.name}`, label: `紫微・${target.star.name}` };
+    case 'ziwei-mutagen':
+      return { key: `${profileId}:zw-mut:${target.mutagen}:${target.starName}`, label: `化${target.mutagen}・${target.starName}` };
+    case 'western-planet':
+      return { key: `${profileId}:w-planet:${target.planet.id}`, label: `本命${target.planet.name}` };
+    case 'western-house':
+      return { key: `${profileId}:w-house:${target.house.house}`, label: `第 ${target.house.house} 宮` };
+    case 'western-aspect':
+      return { key: `${profileId}:w-aspect:${target.aspect.id}`, label: `${target.aspect.planetAName}${target.aspect.type.glyph}${target.aspect.planetBName}` };
+    case 'western-sign':
+      return { key: `${profileId}:w-sign:${target.sign.id}`, label: target.sign.name };
+  }
+}
+
+function PrivateNoteBox({
+  noteKey,
+  label,
+  savedText,
+  onSave,
+}: {
+  noteKey: string;
+  label: string;
+  savedText: string;
+  onSave: (key: string, text: string) => void;
+}) {
+  const [draft, setDraft] = useState(savedText);
+  const [justSaved, setJustSaved] = useState(false);
+
+  useEffect(() => {
+    setDraft(savedText);
+    setJustSaved(false);
+  }, [noteKey, savedText]);
+
+  const handleSave = () => {
+    onSave(noteKey, draft.trim());
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 2000);
+  };
+
+  return (
+    <div className="inspector-note-box">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--gold-champagne)', fontWeight: 500 }}>
+          <Edit3 size={12} /> 關於「{label}」的私人筆記
+        </span>
+        <button
+          type="button"
+          id="save-custom-inspector-note-btn"
+          className="btn btn-ghost btn-sm"
+          style={{ padding: '2px 8px', fontSize: 11.5 }}
+          onClick={handleSave}
+        >
+          {justSaved ? (
+            <>
+              <Check size={12} color="#88b392" /> 已儲存
+            </>
+          ) : (
+            '儲存筆記'
+          )}
+        </button>
+      </div>
+      <textarea
+        id="custom-inspector-note-textarea"
+        rows={2}
+        className="field-textarea"
+        style={{ fontSize: 12.5, padding: '8px 10px' }}
+        placeholder={`記下你對「${label}」的真實體感、生活對照或靈感觀察（僅本人可見）...`}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+    </div>
+  );
 }
 
 function ReflectionBlock({ entry }: { entry: SymbolicEntry }) {
@@ -97,6 +179,9 @@ function NarrativeSections({ entry }: { entry: SymbolicEntry }) {
 
 export function InspectorPanel({
   target,
+  profileId,
+  customNotes,
+  onSaveCustomNote,
   onSelectZiWeiPalace,
   onSelectZiWeiStar,
   onSelectWesternAspect,
@@ -141,6 +226,17 @@ export function InspectorPanel({
       </aside>
     );
   }
+
+  const noteMeta = profileId ? getInspectionNoteKey(profileId, target) : null;
+  const noteBlock =
+    noteMeta && onSaveCustomNote ? (
+      <PrivateNoteBox
+        noteKey={noteMeta.key}
+        label={noteMeta.label}
+        savedText={customNotes?.[noteMeta.key] ?? ''}
+        onSave={onSaveCustomNote}
+      />
+    ) : null;
 
   // =========================================================================
   // 1. Zi Wei Palace Inspection
@@ -346,6 +442,7 @@ export function InspectorPanel({
         )}
 
         <ReflectionBlock entry={entry} />
+        {noteBlock}
       </aside>
     );
   }
@@ -455,6 +552,7 @@ export function InspectorPanel({
         )}
 
         <ReflectionBlock entry={entry} />
+        {noteBlock}
       </aside>
     );
   }
@@ -505,6 +603,7 @@ export function InspectorPanel({
 
         <NarrativeSections entry={entry} />
         <ReflectionBlock entry={entry} />
+        {noteBlock}
       </aside>
     );
   }
@@ -631,6 +730,7 @@ export function InspectorPanel({
         )}
 
         <ReflectionBlock entry={entry} />
+        {noteBlock}
       </aside>
     );
   }
@@ -708,6 +808,7 @@ export function InspectorPanel({
         </div>
 
         <ReflectionBlock entry={entry} />
+        {noteBlock}
       </aside>
     );
   }
@@ -762,6 +863,7 @@ export function InspectorPanel({
 
         <NarrativeSections entry={entry} />
         <ReflectionBlock entry={entry} />
+        {noteBlock}
       </aside>
     );
   }
@@ -842,6 +944,7 @@ export function InspectorPanel({
           <span>點擊任一落入行星或宮位，可進一步檢視它在這張星盤裡的相位共振。</span>
         </div>
       )}
+      {noteBlock}
     </aside>
   );
 }

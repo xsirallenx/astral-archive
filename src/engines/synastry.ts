@@ -408,3 +408,150 @@ export function computeSynastry(
     ziweiMutualFlights,
   };
 }
+
+// =========================================================================
+// Stage 5: Multi-Person Group Synastry Engine (3–6 People)
+// =========================================================================
+
+export interface GroupMemberSummary {
+  profile: BirthProfile;
+  sunSignName: string;
+  sunSignGlyph: string;
+  moonSignName: string;
+  ascSignName: string | null;
+  dominantElement: 'fire' | 'earth' | 'air' | 'water';
+  ziweiSoulStars: string;
+  ziweiArchetype: string;
+}
+
+export interface GroupPairHighlight {
+  profileA: BirthProfile;
+  profileB: BirthProfile;
+  topAspects: SynastryCrossAspect[];
+}
+
+export interface GroupSynastryResult {
+  members: GroupMemberSummary[];
+  elementCounts: Record<'fire' | 'earth' | 'air' | 'water', number>;
+  modalityCounts: Record<'cardinal' | 'fixed' | 'mutable', number>;
+  dominantElement: 'fire' | 'earth' | 'air' | 'water';
+  scarceElement: 'fire' | 'earth' | 'air' | 'water';
+  pairHighlights: GroupPairHighlight[];
+  groupObservation: string;
+}
+
+const ELEMENT_ZH: Record<'fire' | 'earth' | 'air' | 'water', string> = {
+  fire: '火象（行動與熱忱）',
+  earth: '土象（務實與承擔）',
+  air: '風象（溝通與點子）',
+  water: '水象（共情與直覺）',
+};
+
+function classifyZiWeiArchetype(majorStars: string[]): string {
+  const joined = majorStars.join('');
+  if (/[七殺破軍廉貞貪狼]/.test(joined)) return '開創突破型';
+  if (/[紫微天府武曲天相]/.test(joined)) return '統籌掌舵型';
+  if (/[太陽巨門天機]/.test(joined)) return '思辨支援型';
+  if (/[天同太陰天梁]/.test(joined)) return '溫潤協調型';
+  return '彈性借宮型';
+}
+
+export function computeGroupSynastry(
+  profiles: BirthProfile[],
+  settings: CalculationSettings
+): GroupSynastryResult {
+  const selected = profiles.slice(0, 6);
+  const elementCounts = { fire: 0, earth: 0, air: 0, water: 0 };
+  const modalityCounts = { cardinal: 0, fixed: 0, mutable: 0 };
+
+  const computed = selected.map((profile) => {
+    const western = computeWesternChart(profile, settings.western);
+    const ziwei = computeZiWeiChart(profile, settings.ziwei, new Date());
+    const personal = western.planets.filter(
+      (p) => !p.isOuter && p.id !== 'northNode'
+    );
+    const localEl = { fire: 0, earth: 0, air: 0, water: 0 };
+    personal.forEach((p) => {
+      elementCounts[p.sign.element] += 1;
+      localEl[p.sign.element] += 1;
+      modalityCounts[p.sign.modality] += 1;
+    });
+
+    const sun = western.planets.find((p) => p.id === 'sun');
+    const moon = western.planets.find((p) => p.id === 'moon');
+    const soulPalace = ziwei.palaces[ziwei.soulPalaceIndex];
+    const soulStarNames = soulPalace?.majorStars.map((s) => s.name) ?? [];
+    const dominantElement = (Object.entries(localEl).sort((a, b) => b[1] - a[1])[0]?.[0] ??
+      'fire') as 'fire' | 'earth' | 'air' | 'water';
+
+    return {
+      profile,
+      western,
+      summary: {
+        profile,
+        sunSignName: sun?.sign.name ?? '—',
+        sunSignGlyph: sun?.sign.glyph ?? '☉',
+        moonSignName: moon?.sign.name ?? '—',
+        ascSignName: western.ascendant?.sign.name ?? null,
+        dominantElement,
+        ziweiSoulStars: soulStarNames.length > 0 ? soulStarNames.join('・') : '空宮（借對宮）',
+        ziweiArchetype: classifyZiWeiArchetype(soulStarNames),
+      } satisfies GroupMemberSummary,
+    };
+  });
+
+  const sortedEl = (Object.entries(elementCounts) as Array<
+    ['fire' | 'earth' | 'air' | 'water', number]
+  >).sort((a, b) => b[1] - a[1]);
+  const dominantElement = sortedEl[0][0];
+  const scarceElement = sortedEl[sortedEl.length - 1][0];
+
+  const pairHighlights: GroupPairHighlight[] = [];
+  for (let i = 0; i < computed.length; i++) {
+    for (let j = i + 1; j < computed.length; j++) {
+      const A = computed[i];
+      const B = computed[j];
+      const aspects: SynastryCrossAspect[] = [];
+      const coreA = A.western.planets.filter((p) => !p.isOuter);
+      const coreB = B.western.planets.filter((p) => !p.isOuter);
+      for (const pA of coreA) {
+        for (const pB of coreB) {
+          const sep = Math.abs(angleDeltaSigned(pB.longitude, pA.longitude));
+          for (const def of ASPECT_DEFINITIONS) {
+            const orb = Math.abs(sep - def.angle);
+            if (orb <= 4.2) {
+              aspects.push({
+                id: `grp-${A.profile.id}-${B.profile.id}-${pA.id}-${pB.id}-${def.id}`,
+                planetA: pA,
+                planetB: pB,
+                type: def,
+                exactAngle: Number(sep.toFixed(1)),
+                orb: Number(orb.toFixed(2)),
+              });
+              break;
+            }
+          }
+        }
+      }
+      aspects.sort((x, y) => x.orb - y.orb);
+      pairHighlights.push({
+        profileA: A.profile,
+        profileB: B.profile,
+        topAspects: aspects.slice(0, 2),
+      });
+    }
+  }
+
+  const groupObservation = `此 ${selected.length} 人星群的個人行星能量以${ELEMENT_ZH[dominantElement]}最為充沛，而${ELEMENT_ZH[scarceElement]}相對稀缺。聚在一起時容易自然放大${ELEMENT_ZH[dominantElement].slice(0, 2)}的節奏；若有意識地替團隊補位「${ELEMENT_ZH[scarceElement]}」的視角，相處與協作會更加平衡。`;
+
+  return {
+    members: computed.map((c) => c.summary),
+    elementCounts,
+    modalityCounts,
+    dominantElement,
+    scarceElement,
+    pairHighlights,
+    groupObservation,
+  };
+}
+

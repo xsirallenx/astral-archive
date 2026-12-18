@@ -8,6 +8,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  Users,
 } from 'lucide-react';
 import {
   ASPECT_KNOWLEDGE,
@@ -16,6 +17,7 @@ import {
 } from '../data/knowledge';
 import {
   RELATIONSHIP_THEMES,
+  computeGroupSynastry,
   computeSynastry,
   type RelationshipThemeId,
   type SynastryCrossAspect,
@@ -143,8 +145,33 @@ export function SynastryView({
       }
     }
   };
+  const [synastryScope, setSynastryScope] = useState<'pair' | 'group'>('pair');
+  const [groupMemberIds, setGroupMemberIds] = useState<string[]>(() =>
+    profiles.slice(0, 4).map((p) => p.id)
+  );
   const [converging, setConverging] = useState(false);
   const [selectedAspect, setSelectedAspect] = useState<SynastryCrossAspect | null>(null);
+
+  const toggleGroupMember = (id: string) => {
+    setGroupMemberIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 6) return prev;
+      return [...prev, id];
+    });
+  };
+
+  const groupProfiles = useMemo(
+    () =>
+      groupMemberIds
+        .map((id) => profiles.find((p) => p.id === id))
+        .filter((p): p is BirthProfile => Boolean(p)),
+    [groupMemberIds, profiles]
+  );
+
+  const groupResult = useMemo(() => {
+    if (synastryScope !== 'group' || groupProfiles.length < 3) return null;
+    return computeGroupSynastry(groupProfiles, settings);
+  }, [synastryScope, groupProfiles, settings]);
 
   // Relationship Timeline new event inputs
   const [newEventDate, setNewEventDate] = useState<string>(() => todayStr());
@@ -638,35 +665,257 @@ export function SynastryView({
       {/* Compact Header */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">雙星交會與關係時間軸</div>
+          <div className="eyebrow">雙星交會・多人星群合盤與關係時間軸</div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
-            雙星交會合盤探索
+            {synastryScope === 'pair' ? '雙星交會合盤探索' : '多人星群合盤（3–6 人）'}
           </h1>
           <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--ink-muted)' }}>
-            任選兩位人物展開西洋雙輪比較盤或紫微斗數合盤，著重呈現關係的多元面向，不以單一分數定義兩人。
+            {synastryScope === 'pair'
+              ? '任選兩位人物展開西洋雙輪比較盤或紫微斗數合盤，著重呈現關係的多元面向，不以單一分數定義兩人。'
+              : '挑選 3 至 6 位家庭、朋友圈或團隊成員，觀測群體的四元素分布、紫微主星群像與關鍵兩兩相位共振。'}
           </p>
         </div>
 
-        {savedSynastries.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>已收藏組合：</span>
-            {savedSynastries.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`filter-pill ${existingSaved?.id === s.id ? 'is-on' : ''}`}
-                onClick={() => {
-                  setProfileAId(s.profileAId);
-                  setProfileBId(s.profileBId);
-                  triggerConverge();
-                }}
-              >
-                {s.label}
-              </button>
-            ))}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <div className="segmented" role="group" aria-label="合盤人數模式">
+            <button
+              type="button"
+              id="synastry-scope-pair"
+              className={`segmented-btn ${synastryScope === 'pair' ? 'is-active' : ''}`}
+              onClick={() => setSynastryScope('pair')}
+            >
+              <GitCompare size={12} style={{ marginRight: 4, verticalAlign: '-2px' }} />
+              雙人合盤
+            </button>
+            <button
+              type="button"
+              id="synastry-scope-group"
+              className={`segmented-btn ${synastryScope === 'group' ? 'is-active' : ''}`}
+              onClick={() => setSynastryScope('group')}
+            >
+              <Users size={12} style={{ marginRight: 4, verticalAlign: '-2px' }} />
+              多人星群合盤
+            </button>
           </div>
-        )}
+        </div>
       </div>
+
+      {/* Stage 5: Multi-Person Group Synastry Mode (3–6 People) */}
+      {synastryScope === 'group' && (
+        <div className="phase2-stack animate-enter" id="group-synastry-section">
+          <section className="folio-panel folio-fiducial phase2-card">
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div className="eyebrow">挑選 3 至 6 位成員（已選 {groupProfiles.length} 位）</div>
+              {profiles.length < 3 && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    const missing = SAMPLE_PROFILES.filter((s) => !profiles.some((p) => p.id === s.id));
+                    if (missing.length > 0) onAddProfilesBatch(missing);
+                  }}
+                >
+                  <Sparkles size={13} /> 補齊範例星友體驗多人合盤
+                </button>
+              )}
+            </div>
+
+            <div className="group-chip-picker">
+              {profiles.map((p) => {
+                const active = groupMemberIds.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`filter-pill ${active ? 'is-on' : ''}`}
+                    onClick={() => toggleGroupMember(p.id)}
+                  >
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: p.avatarTint,
+                        marginRight: 4,
+                      }}
+                    />
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            {groupProfiles.length < 3 ? (
+              <div className="tag tag-warning" style={{ padding: '8px 12px' }}>
+                請至少點選 3 位人物（最多 6 位）以展開多人星群分析。
+              </div>
+            ) : (
+              groupResult && (
+                <>
+                  <div className="inspector-synthesis-box">
+                    <strong style={{ color: 'var(--gold-bright)' }}>群體星象結構總覽：</strong>
+                    {groupResult.groupObservation}
+                  </div>
+
+                  {/* Group Western Four Elements & Three Modalities */}
+                  <div className="phase2-grid-2">
+                    <div className="metric-box">
+                      <h3 className="metric-box-title">群體四元素能量分布（太陽～土星）</h3>
+                      {(
+                        [
+                          ['fire', '火象', '#D4836A'],
+                          ['earth', '土象', '#C9AE74'],
+                          ['air', '風象', '#7FB2D9'],
+                          ['water', '水象', '#75A9A6'],
+                        ] as const
+                      ).map(([el, lbl, hex]) => {
+                        const total =
+                          groupResult.elementCounts.fire +
+                            groupResult.elementCounts.earth +
+                            groupResult.elementCounts.air +
+                            groupResult.elementCounts.water || 1;
+                        const cnt = groupResult.elementCounts[el];
+                        const pct = Math.round((cnt / total) * 100);
+                        return (
+                          <div key={el} className="gauge-row">
+                            <span style={{ color: hex }}>{lbl}</span>
+                            <div className="gauge-track">
+                              <div className="gauge-fill" style={{ width: `${pct}%`, background: hex }} />
+                            </div>
+                            <span className="font-mono-num" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                              {cnt} ({pct}%)
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="metric-box">
+                      <h3 className="metric-box-title">群體三模式節奏分布</h3>
+                      {(
+                        [
+                          ['cardinal', '開創模式（啟動決策）'],
+                          ['fixed', '固定模式（穩定深耕）'],
+                          ['mutable', '變動模式（彈性協調）'],
+                        ] as const
+                      ).map(([mod, lbl]) => {
+                        const total =
+                          groupResult.modalityCounts.cardinal +
+                            groupResult.modalityCounts.fixed +
+                            groupResult.modalityCounts.mutable || 1;
+                        const cnt = groupResult.modalityCounts[mod];
+                        const pct = Math.round((cnt / total) * 100);
+                        return (
+                          <div key={mod} className="gauge-row">
+                            <span style={{ fontSize: 12 }}>{lbl}</span>
+                            <div className="gauge-track">
+                              <div
+                                className="gauge-fill"
+                                style={{ width: `${pct}%`, background: 'var(--gold-champagne)' }}
+                              />
+                            </div>
+                            <span className="font-mono-num" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                              {cnt}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Eastern + Western Member Archetype Matrix */}
+                  <div>
+                    <div className="eyebrow" style={{ marginBottom: 8 }}>
+                      成員星象角色配置（保留紫微與西占各自體系）
+                    </div>
+                    <div className="forecast-grid">
+                      {groupResult.members.map((m) => (
+                        <div key={m.profile.id} className="inspector-tip-box" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong className="font-serif-zh" style={{ fontSize: 15, color: 'var(--gold-bright)' }}>
+                              {m.profile.name}
+                            </strong>
+                            <span className="tag tag-muted">{m.ziweiArchetype}</span>
+                          </div>
+                          <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+                            西占：<span className="astro-glyph">{m.sunSignGlyph}</span> {m.sunSignName} · 月亮 {m.moonSignName}
+                            {m.ascSignName ? ` · 上升 ${m.ascSignName}` : ''}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: 'var(--gold-champagne)' }}>
+                            紫微命宮：{m.ziweiSoulStars}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Pairwise Resonance Shortcuts */}
+                  <div>
+                    <div className="eyebrow" style={{ marginBottom: 8 }}>
+                      群組兩兩關鍵共振（點擊任意組合立即切換至雙人比較盤深看）
+                    </div>
+                    <div className="inspector-list">
+                      {groupResult.pairHighlights.map((pair) => (
+                        <button
+                          key={`${pair.profileA.id}-${pair.profileB.id}`}
+                          type="button"
+                          className="inspector-list-item"
+                          onClick={() => {
+                            setProfileAId(pair.profileA.id);
+                            setProfileBId(pair.profileB.id);
+                            setSynastryScope('pair');
+                            triggerConverge();
+                          }}
+                        >
+                          <span>
+                            <strong style={{ color: 'var(--ink-ivory)' }}>
+                              {pair.profileA.name} × {pair.profileB.name}
+                            </strong>
+                            <span style={{ marginLeft: 10, fontSize: 12, color: 'var(--ink-secondary)' }}>
+                              {pair.topAspects.length > 0
+                                ? pair.topAspects
+                                    .map(
+                                      (a) =>
+                                        `${a.planetA.name}${a.type.glyph}${a.planetB.name}(${a.orb.toFixed(1)}°)`
+                                    )
+                                    .join(' · ')
+                                : '無緊密個人行星相位'}
+                            </span>
+                          </span>
+                          <span className="tag tag-muted">查看雙盤 →</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )
+            )}
+          </section>
+        </div>
+      )}
+
+      {synastryScope === 'pair' && (
+        <>
+          {savedSynastries.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>已收藏組合：</span>
+              {savedSynastries.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`filter-pill ${existingSaved?.id === s.id ? 'is-on' : ''}`}
+                  onClick={() => {
+                    setProfileAId(s.profileAId);
+                    setProfileBId(s.profileBId);
+                    triggerConverge();
+                  }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
 
       {/* Compact Person A ⇄ Person B Control Strip (gives Bi-Wheel center stage) */}
       <section className="folio-panel folio-fiducial synastry-compact-bar">
@@ -1326,6 +1575,8 @@ export function SynastryView({
               </div>
             )}
           </section>
+        </>
+      )}
         </>
       )}
     </div>

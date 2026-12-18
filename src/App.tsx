@@ -6,6 +6,7 @@ import {
   Cloud,
   CloudOff,
   Compass,
+  Download,
   Eye,
   GitCompare,
   GraduationCap,
@@ -43,6 +44,7 @@ import { WesternChart } from './components/WesternChart';
 import { ZiWeiChart } from './components/ZiWeiChart';
 import { formatCoordinates } from './engines/timezone';
 import { computeSkyPlanetsAtDate } from './engines/transits';
+import { exportObservatoryChartCardPng } from './utils/chartCardExport';
 import { formatZhDate, formatZhDateTime } from './utils/formatters';
 import {
   computeCurrentSky,
@@ -700,6 +702,19 @@ export function App() {
     setConstellation(next);
     archiveStorage.saveConstellation(next);
     scheduleCloudPush({ ...snapshotRef.current, constellation: next });
+  };
+
+  const handleSaveCustomNote = (noteKey: string, text: string) => {
+    const nextNotes = { ...(constellation.customNotes ?? {}) };
+    if (text.trim()) {
+      nextNotes[noteKey] = text.trim();
+    } else {
+      delete nextNotes[noteKey];
+    }
+    handleUpdateConstellation({
+      ...constellation,
+      customNotes: nextNotes,
+    });
   };
 
   const handleStartSynastry = (aId: string, bId: string) => {
@@ -1360,6 +1375,9 @@ export function App() {
                 const renderInspector = () => (
                   <InspectorPanel
                     target={inspection}
+                    profileId={activeProfile.id}
+                    customNotes={constellation.customNotes}
+                    onSaveCustomNote={handleSaveCustomNote}
                     onSelectZiWeiPalace={handleInspectorSelectPalace}
                     onSelectZiWeiStar={handleSelectZiWeiStar}
                     onSelectWesternAspect={handleSelectWesternAspect}
@@ -1465,6 +1483,18 @@ export function App() {
                             沉浸模式
                           </button>
                         </div>
+
+                        <button
+                          type="button"
+                          id="export-chart-card-btn"
+                          className="btn btn-sm"
+                          onClick={() =>
+                            exportObservatoryChartCardPng(activeProfile, ziweiChart, westernChart)
+                          }
+                          title="匯出 1400×1840 高解析度皇家天文台典藏命盤圖卡 (PNG)"
+                        >
+                          <Download size={13} /> 匯出命盤圖卡
+                        </button>
                       </div>
                     </div>
 
@@ -1710,6 +1740,7 @@ export function App() {
                   profiles={profiles}
                   settings={settings}
                   lifeEvents={lifeEvents}
+                  journalEntries={journalEntries}
                   onAddLifeEvent={handleAddLifeEvent}
                   onDeleteLifeEvent={handleDeleteLifeEvent}
                   onOpenGlossaryTerm={handleOpenGlossaryTerm}
@@ -1805,6 +1836,17 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-sm"
+                onClick={() =>
+                  exportObservatoryChartCardPng(activeProfile, ziweiChart, westernChart)
+                }
+                title="匯出 1400×1840 高解析度典藏命盤圖卡 (PNG)"
+              >
+                <Download size={14} /> 匯出圖卡
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-sm"
                 onClick={() => setInspectorCollapsed((v) => !v)}
               >
                 <PanelRightOpen size={14} />
@@ -1862,6 +1904,9 @@ export function App() {
                 {!inspectorCollapsed && (
                   <InspectorPanel
                     target={inspection}
+                    profileId={activeProfile.id}
+                    customNotes={constellation.customNotes}
+                    onSaveCustomNote={handleSaveCustomNote}
                     onSelectZiWeiPalace={(palace) => {
                       const sf = getSanFangSiZhengIndices(palace.index).all.map(
                         (i) => ziweiChart.palaces[i]
@@ -1921,6 +1966,9 @@ export function App() {
                 {!inspectorCollapsed && (
                   <InspectorPanel
                     target={inspection}
+                    profileId={activeProfile.id}
+                    customNotes={constellation.customNotes}
+                    onSaveCustomNote={handleSaveCustomNote}
                     onSelectZiWeiPalace={(palace) => {
                       const sf = getSanFangSiZhengIndices(palace.index).all.map(
                         (i) => ziweiChart.palaces[i]

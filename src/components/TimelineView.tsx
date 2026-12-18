@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Clock, Compass, Plus, Sparkles, Trash2, Users } from 'lucide-react';
+import { BookOpen, Calendar, Clock, Compass, Download, Plus, Sparkles, Trash2, Users } from 'lucide-react';
 import { ZIWEI_PALACE_KNOWLEDGE } from '../data/knowledge';
-import { computeDailyObservatory, computeLifeTimeline } from '../engines/transits';
+import {
+  computeDailyObservatory,
+  computeLifeTimeline,
+  computeTransitForecast,
+} from '../engines/transits';
 import { computeZiWeiChart, formatPalaceTitle } from '../engines/ziwei';
 import type {
   BirthProfile,
   CalculationSettings,
+  JournalEntry,
   LifeEvent,
   LifeEventCategory,
 } from '../types/archive';
@@ -18,6 +23,7 @@ interface TimelineViewProps {
   profiles?: BirthProfile[];
   settings: CalculationSettings;
   lifeEvents: LifeEvent[];
+  journalEntries?: JournalEntry[];
   onAddLifeEvent: (event: LifeEvent) => void;
   onDeleteLifeEvent: (id: string) => void;
   onOpenGlossaryTerm: (termId: string) => void;
@@ -25,6 +31,13 @@ interface TimelineViewProps {
   onChangeObservationDate?: (next: Date) => void;
   onInspectDateInChart?: (date: Date) => void;
 }
+
+const ALIGNMENT_LABEL: Record<string, string> = {
+  aligned: '高度契合',
+  partial: '部分吻合',
+  'not-aligned': '不太相符',
+  unsure: '尚難判斷',
+};
 
 const EVENT_CATEGORIES: LifeEventCategory[] = [
   '求學',
@@ -44,6 +57,7 @@ export function TimelineView({
   profiles = [],
   settings,
   lifeEvents,
+  journalEntries = [],
   onAddLifeEvent,
   onDeleteLifeEvent,
   onOpenGlossaryTerm,
@@ -52,6 +66,7 @@ export function TimelineView({
   onInspectDateInChart,
 }: TimelineViewProps) {
   const currentYear = new Date().getFullYear();
+  const [viewTab, setViewTab] = useState<'corridor' | 'almanac'>('corridor');
   const timeline = useMemo(
     () => computeLifeTimeline(profile, settings),
     [profile, settings]
@@ -104,6 +119,36 @@ export function TimelineView({
   const yearSkySnapshot = useMemo(
     () => computeDailyObservatory(profile, settings, inspectDateStr),
     [profile, settings, inspectDateStr]
+  );
+
+  // Stage 5: Personal Annual Almanac deterministic calculation (computed lazily in almanac tab)
+  const yearlyForecast = useMemo(
+    () =>
+      viewTab === 'almanac'
+        ? computeTransitForecast(profile, settings, `${selectedYear}-01-01`, 'year')
+        : null,
+    [viewTab, profile, settings, selectedYear]
+  );
+
+  const yearEvents = useMemo(
+    () =>
+      lifeEvents
+        .filter((e) => e.profileId === profile.id && e.date.startsWith(String(selectedYear)))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    [lifeEvents, profile.id, selectedYear]
+  );
+
+  const yearJournals = useMemo(
+    () =>
+      journalEntries
+        .filter((j) => j.profileId === profile.id && j.date.startsWith(String(selectedYear)))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    [journalEntries, profile.id, selectedYear]
+  );
+
+  const yearCycles = useMemo(
+    () => timeline.westernCycles.filter((c) => Math.abs(c.year - selectedYear) <= 1),
+    [timeline.westernCycles, selectedYear]
   );
 
   const profileEvents = useMemo(
@@ -176,20 +221,140 @@ export function TimelineView({
   const decadalPalaceEntry = activeDecadal ? ZIWEI_PALACE_KNOWLEDGE[activeDecadal.palaceName] : null;
   const mutagenLabels = ['祿', '權', '科', '忌'] as const;
 
+  const handleExportAlmanacMarkdown = () => {
+    const forecast =
+      yearlyForecast ?? computeTransitForecast(profile, settings, `${selectedYear}-01-01`, 'year');
+    const lines: string[] = [
+      `# 《星籍 Astral Archive》個人命理年鑑 — ${profile.name}（${selectedYear} 年）`,
+      '',
+      `> 匯出日期：${formatZhDate(dateToIsoDate(new Date()))}  `,
+      `> 出生資料：${formatZhDate(profile.birthDate)} ${profile.timeUnknown ? '（時辰不明）' : profile.birthTime} · ${profile.birthPlace.name}  `,
+      `> 觀測年度：西元 ${selectedYear} 年（虛歲 ${nominalAge} 歲）  `,
+      `> 計算聲明：本年鑑之星象與曆法均由本地引擎依真實天文星曆與固定派別規則解算；真實人生事件與觀測筆記獨立分區呈現，不混淆命理象徵與已發生事實。`,
+      '',
+      '---',
+      '',
+      '## 一、紫微斗數年度流運',
+      '',
+      `- **所處大限**：${activeDecadal ? `${formatPalaceTitle(activeDecadal.palaceName)}（${activeDecadal.heavenlyStem}${activeDecadal.earthlyBranch}，${activeDecadal.ageStart}–${activeDecadal.ageEnd} 歲）` : '—'}`,
+      `- **流年命宮**：${yearlyPalace ? `${formatPalaceTitle(yearlyPalace.name)}（${yearZiWei.horoscope.yearly.heavenlyStem}${yearZiWei.horoscope.yearly.earthlyBranch}）` : '—'}`,
+      `- **流年四化**：${yearZiWei.horoscope.yearly.mutagen.map((s, i) => `化${mutagenLabels[i]}：${s}`).join(' ／ ')}`,
+      ...(decadalPalaceEntry ? [`- **十年大限主舞台**：${decadalPalaceEntry.summary}`] : []),
+      ...(yearlyPalaceEntry ? [`- **本年焦點主題**：${yearlyPalaceEntry.manifestation}`] : []),
+      '',
+      '### 十二流月節奏',
+      ...forecast.ziweiPulses.map((p) => `- ${p.label}（${p.stemBranch}）：落於本命「${p.palaceName}」`),
+      '',
+      '---',
+      '',
+      '## 二、西洋占星年度行運與週期',
+      '',
+      ...(yearCycles.length > 0
+        ? [
+            '### 重大生命週期',
+            ...yearCycles.map((c) => `- **${c.title}**（${c.year}）：${c.description}`),
+            '',
+          ]
+        : []),
+      '### 年度重點外行星行運高峰',
+      ...(forecast.transitPeaks.length > 0
+        ? forecast.transitPeaks.map(
+            (pk) =>
+              `- **${formatZhDate(pk.date)}**｜行運${pk.transitPlanet.name} ${pk.aspect.glyph} 本命${pk.natalPlanet.name}（${pk.aspect.name}，容許 ${pk.orb.toFixed(1)}°）— ${pk.note}`
+          )
+        : ['- 本年度無嚴格容許度內之主要外行星精準相位高峰。']),
+      '',
+      '### 行星逆行觀測窗',
+      ...(forecast.retrogrades.length > 0
+        ? forecast.retrogrades.map(
+            (r) => `- ${r.planetGlyph} **${r.planetName}逆行**：${formatZhDate(r.startDate)} ～ ${formatZhDate(r.endDate)}`
+          )
+        : ['- 本年度採樣點未見長期外行星逆行區間。']),
+      '',
+      '### 年度新月與滿月',
+      ...forecast.lunarPeaks.map(
+        (l) => `- ${formatZhDate(l.date)}｜${l.phase}於 ${l.signGlyph} ${l.signName} ${l.degree}`
+      ),
+      '',
+      '---',
+      '',
+      '## 三、真實人生事件紀錄（與命理計算獨立典藏）',
+      '',
+      ...(yearEvents.length > 0
+        ? yearEvents.flatMap((ev) => [
+            `### ${formatZhDate(ev.date)} · [${ev.category}] ${ev.title}`,
+            ...(ev.mood ? [`- 心情體感：${ev.mood}`] : []),
+            ...(ev.decision ? [`- 重要決定：${ev.decision}`] : []),
+            ...(ev.notes ? [`- 事件細節：${ev.notes}`] : []),
+            ...(ev.observationNote ? [`- 個人星象觀測筆記：${ev.observationNote}`] : []),
+            '',
+          ])
+        : ['（尚未於本年度記錄真實人生事件，可隨時至「人生時間軸」補登。）', '']),
+      '---',
+      '',
+      '## 四、年度命理觀測日誌',
+      '',
+      ...(yearJournals.length > 0
+        ? yearJournals.map(
+            (j) =>
+              `- **${formatZhDate(j.date)}**［${ALIGNMENT_LABEL[j.alignment] ?? j.alignment}${j.mood ? ` · ${j.mood}` : ''}］：${j.summary}`
+          )
+        : ['（本年度尚無每日觀測日誌紀錄，可於「今日天象」寫下日常觀察。）']),
+      '',
+    ];
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `星籍個人年鑑-${profile.name}-${selectedYear}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="phase2-stack animate-enter">
       {/* Header */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">人生長廊與星辰紀事軸</div>
+          <div className="eyebrow">
+            {viewTab === 'almanac' ? '個人命理年鑑與年度典藏冊' : '人生長廊與星辰紀事軸'}
+          </div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
-            {profile.name} 的人生長廊
+            {viewTab === 'almanac'
+              ? `${profile.name} 的 ${selectedYear} 個人命理年鑑`
+              : `${profile.name} 的人生長廊`}
           </h1>
           <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--ink-muted)' }}>
-            與全站天文鐘同步連動：拖曳年份或點擊任何過往人生事件，即可回到當日的紫微大限、流年與西洋行運星象。
+            {viewTab === 'almanac'
+              ? '完整彙整指定西元年的紫微流運、西洋年度外行星行運高峰、真實人生事件與觀測日誌，支援一鍵匯出典藏年鑑。'
+              : '與全站天文鐘同步連動：拖曳年份或點擊任何過往人生事件，即可回到當日的紫微大限、流年與西洋行運星象。'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="segmented" role="tablist" aria-label="人生長廊視圖切換">
+            <button
+              type="button"
+              id="timeline-tab-corridor"
+              role="tab"
+              aria-selected={viewTab === 'corridor'}
+              className={`segmented-btn ${viewTab === 'corridor' ? 'is-active' : ''}`}
+              onClick={() => setViewTab('corridor')}
+            >
+              人生時間軸
+            </button>
+            <button
+              type="button"
+              id="timeline-tab-almanac"
+              role="tab"
+              aria-selected={viewTab === 'almanac'}
+              className={`segmented-btn ${viewTab === 'almanac' ? 'is-active' : ''}`}
+              onClick={() => setViewTab('almanac')}
+            >
+              <BookOpen size={13} style={{ marginRight: 4, verticalAlign: '-2px' }} />
+              個人命理年鑑
+            </button>
+          </div>
           {onInspectDateInChart && (
             <button
               type="button"
@@ -205,7 +370,334 @@ export function TimelineView({
         </div>
       </div>
 
-      {/* Interactive Year Scrubber + Zi Wei Decadal Corridor */}
+      {viewTab === 'almanac' && yearlyForecast ? (
+        <div className="phase2-stack animate-enter" id="personal-annual-almanac">
+          {/* Almanac Year Selector & Export Bar */}
+          <section className="folio-panel folio-fiducial phase2-card">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => handleJumpYear(Math.max(timeline.birthYear, selectedYear - 1))}
+                >
+                  ← {Math.max(timeline.birthYear, selectedYear - 1)}
+                </button>
+                <span
+                  className="font-mono-num"
+                  style={{ fontSize: 26, color: 'var(--gold-bright)', fontWeight: 500, minWidth: 74, textAlign: 'center' }}
+                >
+                  {selectedYear}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => handleJumpYear(Math.min(timeline.birthYear + 80, selectedYear + 1))}
+                >
+                  {Math.min(timeline.birthYear + 80, selectedYear + 1)} →
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => handleJumpYear(currentYear, dateToIsoDate(new Date()))}
+                >
+                  <Clock size={12} /> 今年 ({currentYear})
+                </button>
+              </div>
+
+              <button
+                type="button"
+                id="export-almanac-md-btn"
+                className="btn btn-ceremony btn-sm"
+                onClick={handleExportAlmanacMarkdown}
+                title="匯出本年度紫微流運、西洋行運高峰、人生事件與日誌為 Markdown 典藏檔"
+              >
+                <Download size={14} /> 匯出年度年鑑 (.md)
+              </button>
+            </div>
+
+            {/* 4 Archival Annual KPI Cards */}
+            <div className="almanac-stat-strip">
+              <div className="almanac-stat-card">
+                <div className="eyebrow">觀測年份與虛歲</div>
+                <strong className="font-mono-num" style={{ fontSize: 20, color: 'var(--gold-bright)' }}>
+                  {selectedYear} · 虛歲 {nominalAge}
+                </strong>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                  {yearZiWei.horoscope.yearly.heavenlyStem}
+                  {yearZiWei.horoscope.yearly.earthlyBranch}流年
+                </span>
+              </div>
+
+              <div className="almanac-stat-card">
+                <div className="eyebrow">紫微大限 × 流年</div>
+                <strong className="font-serif-zh" style={{ fontSize: 16, color: 'var(--ink-ivory)' }}>
+                  {activeDecadal ? formatPalaceTitle(activeDecadal.palaceName) : '—'} ×{' '}
+                  {yearlyPalace ? formatPalaceTitle(yearlyPalace.name) : '—'}
+                </strong>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                  流年四化：{yearZiWei.horoscope.yearly.mutagen.map((s, i) => `${mutagenLabels[i]}${s}`).join(' · ')}
+                </span>
+              </div>
+
+              <div className="almanac-stat-card">
+                <div className="eyebrow">本年真實事件紀錄</div>
+                <strong className="font-mono-num" style={{ fontSize: 20, color: 'var(--ink-ivory)' }}>
+                  {yearEvents.length} 筆
+                </strong>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                  與星象計算獨立分開儲存
+                </span>
+              </div>
+
+              <div className="almanac-stat-card">
+                <div className="eyebrow">本年觀測日誌</div>
+                <strong className="font-mono-num" style={{ fontSize: 20, color: 'var(--ink-ivory)' }}>
+                  {yearJournals.length} 篇
+                </strong>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                  外行星行運高峰 {yearlyForecast.transitPeaks.length} 個
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* East & West Annual Compendium */}
+          <div className="phase2-grid-2">
+            {/* Eastern Zi Wei Annual Compendium */}
+            <section className="folio-panel phase2-card">
+              <div className="eyebrow">紫微斗數 · {selectedYear} 年度流運總覽</div>
+              <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 18, color: 'var(--gold-bright)' }}>
+                {activeDecadal ? formatPalaceTitle(activeDecadal.palaceName) : ''}大限（
+                {activeDecadal?.ageStart}–{activeDecadal?.ageEnd}歲） ×{' '}
+                {yearlyPalace ? formatPalaceTitle(yearlyPalace.name) : ''}流年
+              </h2>
+
+              {decadalPalaceEntry && (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-secondary)', lineHeight: 1.8 }}>
+                  <strong style={{ color: 'var(--ink-ivory)' }}>大限底層主題：</strong>
+                  {decadalPalaceEntry.summary}
+                </p>
+              )}
+
+              {yearlyPalaceEntry && (
+                <div className="inspector-tip-box">
+                  <strong style={{ color: 'var(--gold-champagne)' }}>
+                    {selectedYear} 年度焦點（{yearlyPalaceEntry.title}）：
+                  </strong>
+                  {yearlyPalaceEntry.manifestation}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: 12.5 }}>
+                <span style={{ color: 'var(--ink-muted)' }}>流年四化：</span>
+                {yearZiWei.horoscope.yearly.mutagen.map((starName, idx) => (
+                  <span key={`alm-${starName}-${idx}`} className="tag">
+                    <span className={`mutagen-badge mutagen-${mutagenLabels[idx]}`} style={{ width: 15, height: 15, fontSize: 10 }}>
+                      {mutagenLabels[idx]}
+                    </span>
+                    {starName}
+                  </span>
+                ))}
+              </div>
+
+              <div>
+                <div className="eyebrow" style={{ marginBottom: 8 }}>
+                  {selectedYear} 年十二流月宮位節奏（點擊跳至該月）
+                </div>
+                <div className="forecast-grid">
+                  {yearlyForecast.ziweiPulses.map((pulse) => (
+                    <button
+                      key={pulse.date}
+                      type="button"
+                      className="synastry-aspect-row"
+                      style={{ cursor: 'pointer', textAlign: 'left' }}
+                      onClick={() => {
+                        handleJumpYear(selectedYear, pulse.date);
+                        setViewTab('corridor');
+                      }}
+                    >
+                      <span style={{ color: 'var(--gold-champagne)', fontWeight: 500 }}>
+                        {pulse.label}（{pulse.stemBranch}）
+                      </span>
+                      <strong className="font-serif-zh" style={{ color: 'var(--ink-ivory)' }}>
+                        {pulse.palaceName}
+                      </strong>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Western Annual Transit & Cycle Compendium */}
+            <section className="folio-panel phase2-card">
+              <div className="eyebrow">西洋占星 · {selectedYear} 年度行運與星象週期</div>
+              <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 18, color: 'var(--gold-bright)' }}>
+                外行星行運高峰、逆行窗與重要月相
+              </h2>
+
+              {yearCycles.map((c) => (
+                <div key={`alm-c-${c.id}`} className="inspector-synthesis-box">
+                  <strong style={{ color: 'var(--gold-bright)' }}>
+                    <span className="astro-glyph">{c.planetGlyph}</span> {c.title}
+                  </strong>
+                  <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+                    {c.description}
+                  </p>
+                </div>
+              ))}
+
+              {yearlyForecast.retrogrades.length > 0 && (
+                <div>
+                  <div className="eyebrow" style={{ marginBottom: 6 }}>本年行星逆行觀測窗</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {yearlyForecast.retrogrades.map((r) => (
+                      <span key={r.planetId} className="tag tag-muted" style={{ color: '#dfa69c' }}>
+                        <span className="astro-glyph">{r.planetGlyph}</span> {r.planetName}逆行{' '}
+                        <span className="font-mono-num">
+                          {r.startDate.slice(5)}～{r.endDate.slice(5)}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="eyebrow" style={{ marginBottom: 6 }}>
+                  年度重要行運高峰（點擊日期跳轉觀測）
+                </div>
+                <div className="inspector-list" style={{ maxHeight: 310, overflowY: 'auto' }}>
+                  {yearlyForecast.transitPeaks.map((pk) => (
+                    <button
+                      key={pk.id}
+                      type="button"
+                      className="synastry-aspect-row"
+                      style={{ cursor: 'pointer', textAlign: 'left', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}
+                      onClick={() => {
+                        handleJumpYear(selectedYear, pk.date);
+                        if (onInspectDateInChart) {
+                          const [py, pm, pd] = pk.date.split('-').map(Number);
+                          onInspectDateInChart(new Date(py, pm - 1, pd, 12, 0, 0));
+                        }
+                      }}
+                    >
+                      <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong style={{ color: 'var(--ink-ivory)', fontSize: 13 }}>
+                          <span className="font-mono-num" style={{ color: 'var(--gold-champagne)', marginRight: 6 }}>
+                            {formatZhDate(pk.date)}
+                          </span>
+                          行運{pk.transitPlanet.name} {pk.aspect.glyph} 本命{pk.natalPlanet.name}（{pk.aspect.name}）
+                        </strong>
+                        <span className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                          容許 {pk.orb.toFixed(1)}°
+                        </span>
+                      </div>
+                      <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{pk.note}</span>
+                    </button>
+                  ))}
+                  {yearlyForecast.transitPeaks.length === 0 && (
+                    <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
+                      本年度外行星行運平穩，未觸發狹窄容許度之精準對位。
+                    </span>
+                  )}
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* Strictly Separated Real-Life Year Chronicle & Journal Entries */}
+          <div className="phase2-grid-2">
+            <section className="folio-panel phase2-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div>
+                  <div className="eyebrow">真實人生紀事（獨立典藏區）</div>
+                  <h3 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 16 }}>
+                    {selectedYear} 年已記錄的人生事件（{yearEvents.length}）
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setViewTab('corridor')}
+                >
+                  <Plus size={12} /> 前往補登事件
+                </button>
+              </div>
+              {yearEvents.length > 0 ? (
+                <div className="inspector-list">
+                  {yearEvents.map((ev) => (
+                    <div key={ev.id} className="synastry-aspect-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <strong className="font-mono-num" style={{ color: 'var(--gold-bright)' }}>
+                          {formatZhDate(ev.date)}
+                        </strong>
+                        <span className="tag">{ev.category}</span>
+                        <strong>{ev.title}</strong>
+                      </div>
+                      {(ev.decision || ev.notes) && (
+                        <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+                          {ev.decision ? `決定：${ev.decision}` : ''}
+                          {ev.decision && ev.notes ? ' · ' : ''}
+                          {ev.notes ?? ''}
+                        </div>
+                      )}
+                      {ev.observationNote && (
+                        <div style={{ fontSize: 12, color: 'var(--gold-champagne)' }}>
+                          觀測筆記：{ev.observationNote}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
+                  目前尚未在 {selectedYear} 年建立真實人生事件。切換回「人生時間軸」即可補登該年重要時刻，與當年星象對照保存。
+                </p>
+              )}
+            </section>
+
+            <section className="folio-panel phase2-card">
+              <div className="eyebrow">日常觀測紀錄彙整</div>
+              <h3 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 16 }}>
+                {selectedYear} 年命理觀測日誌（{yearJournals.length}）
+              </h3>
+              {yearJournals.length > 0 ? (
+                <div className="inspector-list">
+                  {yearJournals.map((j) => (
+                    <div key={j.id} className="synastry-aspect-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <strong className="font-mono-num" style={{ color: 'var(--gold-champagne)' }}>
+                          {formatZhDate(j.date)}
+                        </strong>
+                        <span className="tag tag-muted">{ALIGNMENT_LABEL[j.alignment] ?? j.alignment}</span>
+                        {j.mood && <span className="tag">{j.mood}</span>}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', lineHeight: 1.7 }}>
+                        {j.summary}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
+                  {selectedYear} 年尚無每日觀測日誌。於「今日天象」寫下日常感受與對照標記後，將會自動彙整進對應年份的年鑑中。
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Interactive Year Scrubber + Zi Wei Decadal Corridor */}
       <section className="folio-panel folio-fiducial phase2-card">
         <div
           style={{
@@ -645,6 +1137,8 @@ export function TimelineView({
           </>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
