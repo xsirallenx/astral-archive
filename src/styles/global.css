@@ -420,7 +420,7 @@ input[type='checkbox']:checked::before {
   color: #eab0ab;
 }
 
-/* Slow Celestial Animations */
+/* Slow Celestial Animations (Stage 4) */
 @keyframes slowRotateCW {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -432,14 +432,19 @@ input[type='checkbox']:checked::before {
 }
 
 @keyframes breatheGlow {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 0.94; }
+}
+
+@keyframes starHaloPulse {
   0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.92; }
+  50% { opacity: 0.9; }
 }
 
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -447,11 +452,81 @@ input[type='checkbox']:checked::before {
   }
 }
 
-.animate-enter {
-  animation: fadeSlideUp 480ms var(--ease-celestial) both;
+@keyframes roomCelestialEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
 }
 
-/* Reduced motion accessibility */
+@keyframes orbitRingReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes chordDrawIn {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 440ms var(--ease-celestial) both;
+}
+
+.room-transition-stage {
+  animation: roomCelestialEnter 420ms var(--ease-celestial) both;
+}
+
+/* Tactile soft hover elevation & breathing radial aura */
+.folio-panel {
+  transition:
+    border-color 280ms var(--ease-celestial),
+    box-shadow 340ms var(--ease-celestial);
+}
+
+.roster-card,
+.decadal-card,
+.inspector-list-item,
+.synastry-aspect-row {
+  transition:
+    transform 240ms var(--ease-celestial),
+    border-color 240ms var(--ease-celestial),
+    background-color 240ms var(--ease-celestial),
+    box-shadow 300ms var(--ease-celestial);
+}
+
+.roster-card:hover,
+.decadal-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 36px rgba(3, 6, 15, 0.52),
+    0 0 24px rgba(223, 196, 141, 0.08);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(223, 196, 141, 0.09);
+}
+
+/* Reduced motion accessibility (both OS preference AND manual user toggle) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -460,4 +535,12 @@ input[type='checkbox']:checked::before {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+html.is-reduced-motion *,
+html.is-reduced-motion *::before,
+html.is-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

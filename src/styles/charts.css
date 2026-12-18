@@ -1819,6 +1819,127 @@
 }
 
 /* ==========================================================================
+   Stage 4 — Immersive Stargazing, Motion Preferences & Chart Reveal Effects
+   ========================================================================== */
+
+.stargaze-overlay-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.stargaze-overlay-root .stargaze-exit-pill {
+  pointer-events: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100vw - 24px);
+  gap: 8px;
+  padding: 8px 14px;
+}
+
+.stargaze-celestial-hud {
+  text-align: center;
+  padding: 22px 30px;
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at 50% 50%, rgba(10, 16, 30, 0.56), rgba(6, 10, 20, 0.24));
+  border: 1px solid rgba(223, 196, 141, 0.16);
+  backdrop-filter: blur(8px);
+  max-width: min(560px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stargaze-date-line {
+  font-size: clamp(18px, 2.4vw, 24px);
+  color: var(--gold-bright);
+  letter-spacing: 0.08em;
+}
+
+.stargaze-sky-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+/* Motion & Ambience Preferences Popover */
+.motion-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 64;
+  background: transparent;
+}
+
+.motion-popover {
+  position: fixed;
+  top: calc(var(--topbar-height) + 8px);
+  right: 16px;
+  width: min(300px, calc(100vw - 24px));
+  padding: 15px 16px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(9, 14, 27, 0.96);
+  box-shadow: 0 20px 48px rgba(2, 5, 12, 0.72);
+}
+
+.motion-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+/* Sequential Chart Generation Reveal */
+.western-wheel-svg {
+  transform-origin: center center;
+  animation: orbitRingReveal 620ms var(--ease-celestial) both;
+}
+
+.western-aspect-chord-solid {
+  stroke-dasharray: 100;
+  animation: chordDrawIn 680ms var(--ease-celestial) 180ms both;
+}
+
+.ziwei-palace-cell {
+  animation: fadeSlideUp 420ms var(--ease-celestial) both;
+}
+
+.ziwei-palace-cell:nth-child(3n + 1) {
+  animation-delay: 40ms;
+}
+
+.ziwei-palace-cell:nth-child(3n + 2) {
+  animation-delay: 95ms;
+}
+
+.ziwei-palace-cell:nth-child(3n) {
+  animation-delay: 150ms;
+}
+
+.ziwei-center-court {
+  animation: orbitRingReveal 520ms var(--ease-celestial) 120ms both;
+}
+
+.ziwei-line-reveal {
+  animation: fadeSlideUp 420ms var(--ease-celestial) both;
+}
+
+.selected-halo-pulse {
+  animation: starHaloPulse 4.3s ease-in-out infinite;
+}
+
+/* ==========================================================================
    Design System Showcase & Settings Pages
    ========================================================================== */
 

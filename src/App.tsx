@@ -20,6 +20,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Users,
@@ -37,6 +38,7 @@ import {
 } from './components/ObservatoryTimeConsole';
 import { OnboardingCeremony } from './components/OnboardingCeremony';
 import { StarfieldCanvas } from './components/StarfieldCanvas';
+import { StargazingOverlay } from './components/StargazingOverlay';
 import { WesternChart } from './components/WesternChart';
 import { ZiWeiChart } from './components/ZiWeiChart';
 import { formatCoordinates } from './engines/timezone';
@@ -190,7 +192,38 @@ export function App() {
   const [timeConsoleExpanded, setTimeConsoleExpanded] = useState(false);
 
   const [stargazing, setStargazing] = useState(false);
+  const [skyPaused, setSkyPaused] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [motionPopoverOpen, setMotionPopoverOpen] = useState(false);
+
+  // Stage 4: Accessible Motion & Background Animation Preferences (persisted locally)
+  const [motionPrefs, setMotionPrefs] = useState<{
+    reducedMotion: boolean;
+    disableBgAnimation: boolean;
+  }>(() => {
+    try {
+      const raw = window.localStorage.getItem('astral_archive_motion_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          reducedMotion: Boolean(parsed.reducedMotion),
+          disableBgAnimation: Boolean(parsed.disableBgAnimation),
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return { reducedMotion: false, disableBgAnimation: false };
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('astral_archive_motion_v1', JSON.stringify(motionPrefs));
+    } catch {
+      // ignore storage errors
+    }
+    document.documentElement.classList.toggle('is-reduced-motion', motionPrefs.reducedMotion);
+  }, [motionPrefs]);
 
   // Keep real-time clock reference fresh every minute
   useEffect(() => {
@@ -762,7 +795,11 @@ export function App() {
   if (showCeremony || !activeProfile) {
     return (
       <>
-        <StarfieldCanvas />
+        <StarfieldCanvas
+          reducedMotion={motionPrefs.reducedMotion}
+          disableAnimation={motionPrefs.disableBgAnimation}
+          moonIllumination={currentSky.moonIllumination}
+        />
         <CloudAccountModal
           open={cloudModalOpen}
           user={cloudUser}
@@ -800,11 +837,18 @@ export function App() {
   const navigate = (room: ActiveRoom) => {
     setActiveRoom(room);
     setMobileNavOpen(false);
+    setMotionPopoverOpen(false);
   };
 
   return (
     <>
-      <StarfieldCanvas stargazingMode={stargazing} />
+      <StarfieldCanvas
+        stargazingMode={stargazing}
+        paused={stargazing && skyPaused}
+        reducedMotion={motionPrefs.reducedMotion}
+        disableAnimation={motionPrefs.disableBgAnimation}
+        moonIllumination={currentSky.moonIllumination}
+      />
 
       {/* Cloud Account & Migration Modals */}
       <CloudAccountModal
@@ -846,42 +890,103 @@ export function App() {
         </Suspense>
       )}
 
-      {/* Centered floating Armillary Sphere during Stargazing Mode */}
-      {stargazing && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 4,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <ArmillarySphere />
-          <div style={{ textAlign: 'center', marginTop: -8 }}>
-            <div className="eyebrow">STARGAZING MODE · 觀星靜謐模式</div>
-            <div className="font-serif-zh" style={{ color: 'var(--gold-bright)', marginTop: 4, letterSpacing: '0.14em' }}>
-              今日天象 · ☉ {currentSky.sunSign.name} {currentSky.sunDegree} · {currentSky.moonPhaseName}
+      {/* Stage 4: Motion & Background Animation Preferences Popover */}
+      {motionPopoverOpen && (
+        <>
+          <div
+            className="motion-popover-backdrop"
+            onClick={() => setMotionPopoverOpen(false)}
+          />
+          <div
+            id="motion-prefs-popover"
+            className="folio-panel folio-fiducial motion-popover animate-enter"
+            role="dialog"
+            aria-label="動態與星空視覺設定"
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="eyebrow">動態與星空體驗設定</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ padding: 4 }}
+                onClick={() => setMotionPopoverOpen(false)}
+                aria-label="關閉動態設定"
+              >
+                <X size={14} />
+              </button>
             </div>
+
+            <label className="motion-toggle-row" htmlFor="toggle-reduced-motion">
+              <div>
+                <div style={{ fontSize: 13, color: 'var(--ink-ivory)', fontWeight: 500 }}>
+                  降低動態效果
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
+                  停用頁面轉場、視差位移、流星與命盤漸進動畫
+                </div>
+              </div>
+              <input
+                id="toggle-reduced-motion"
+                type="checkbox"
+                checked={motionPrefs.reducedMotion}
+                onChange={(e) =>
+                  setMotionPrefs((prev) => ({ ...prev, reducedMotion: e.target.checked }))
+                }
+              />
+            </label>
+
+            <hr className="hairline-divider" />
+
+            <label className="motion-toggle-row" htmlFor="toggle-disable-bg-anim">
+              <div>
+                <div style={{ fontSize: 13, color: 'var(--ink-ivory)', fontWeight: 500 }}>
+                  關閉背景星空動畫
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
+                  保留靜態深空星幕，降低裝置耗電與畫面干擾
+                </div>
+              </div>
+              <input
+                id="toggle-disable-bg-anim"
+                type="checkbox"
+                checked={motionPrefs.disableBgAnimation}
+                onChange={(e) =>
+                  setMotionPrefs((prev) => ({ ...prev, disableBgAnimation: e.target.checked }))
+                }
+              />
+            </label>
           </div>
-        </div>
+        </>
       )}
 
+      {/* Stage 4: Deepened Stargazing Mode (Armillary + Web Audio Ambience + Pause/HUD controls) */}
       {stargazing && (
-        <div className="stargaze-exit-pill">
-          <span>正在靜觀星空</span>
-          <button
-            type="button"
-            id="exit-stargazing-btn"
-            className="btn btn-sm"
-            onClick={() => setStargazing(false)}
+        <>
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 4,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+              opacity: 0.34,
+            }}
           >
-            返回命盤介面
-          </button>
-        </div>
+            <ArmillarySphere />
+          </div>
+          <StargazingOverlay
+            observationDate={observationDate}
+            currentSky={currentSky}
+            skyPaused={skyPaused}
+            onToggleSkyPaused={() => setSkyPaused((v) => !v)}
+            onExit={() => {
+              setStargazing(false);
+              setSkyPaused(false);
+            }}
+          />
+        </>
       )}
 
       <div className={`observatory-shell ${stargazing ? 'is-stargazing' : ''}`}>
@@ -997,10 +1102,29 @@ export function App() {
 
             <button
               type="button"
+              id="motion-prefs-btn"
+              className={`btn btn-ghost btn-sm ${
+                motionPopoverOpen || motionPrefs.reducedMotion || motionPrefs.disableBgAnimation
+                  ? 'is-toggled'
+                  : ''
+              }`}
+              onClick={() => setMotionPopoverOpen((v) => !v)}
+              title="調整動態效果或關閉背景星空動畫"
+              aria-label="動態效果設定"
+            >
+              <SlidersHorizontal size={14} />
+              <span>動態</span>
+            </button>
+
+            <button
+              type="button"
               id="enter-stargazing-btn"
               className="btn btn-ghost btn-sm"
-              onClick={() => setStargazing(true)}
-              title="隱藏介面，純粹欣賞天球與星空"
+              onClick={() => {
+                setMotionPopoverOpen(false);
+                setStargazing(true);
+              }}
+              title="隱藏介面，沉浸欣賞深空星幕、星雲與環境星音"
             >
               <Eye size={14} />
               <span>觀星模式</span>
@@ -1208,8 +1332,9 @@ export function App() {
               )
             )}
 
-            <Suspense fallback={<RoomLoadingFallback />}>
-              {activeRoom === 'today' && (
+            <div key={activeRoom} className="room-transition-stage">
+              <Suspense fallback={<RoomLoadingFallback />}>
+                {activeRoom === 'today' && (
                 <TodayView
                   profile={activeProfile}
                   settings={settings}
@@ -1628,7 +1753,8 @@ export function App() {
                   onClearLocalData={handleClearLocalData}
                 />
               )}
-            </Suspense>
+              </Suspense>
+            </div>
           </main>
         </div>
       </div>

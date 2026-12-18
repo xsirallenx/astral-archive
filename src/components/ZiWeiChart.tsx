@@ -268,7 +268,11 @@ export function ZiWeiChart({
                   </mask>
                 </defs>
 
-                <g mask="url(#ziwei-center-cutout)">
+                <g
+                  key={`${activePalaceIdx}-${lineMode}`}
+                  mask="url(#ziwei-center-cutout)"
+                  className="ziwei-line-reveal"
+                >
                   {lineMode === 'sanfang' &&
                     (() => {
                       const pSelf = getPalaceSvgAnchor(chart.palaces[sanFang.self].earthlyBranch);

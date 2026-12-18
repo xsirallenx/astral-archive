@@ -560,6 +560,8 @@ export function WesternChart({
 
                 const strokeWidth = isSelected ? 2.3 : isRelatedToPlanet ? 1.65 : 0.95;
 
+                const isDashed = asp.type.id === 'sextile';
+
                 return (
                   <line
                     key={asp.id}
@@ -567,11 +569,12 @@ export function WesternChart({
                     y1={ptA.y}
                     x2={ptB.x}
                     y2={ptB.y}
+                    pathLength={isDashed ? undefined : 100}
                     stroke={ASPECT_COLORS[asp.type.id]}
                     strokeOpacity={opacity}
                     strokeWidth={strokeWidth}
-                    strokeDasharray={asp.type.id === 'sextile' ? '3 3' : undefined}
-                    className="wheel-aspect-line"
+                    strokeDasharray={isDashed ? '3 3' : undefined}
+                    className={`wheel-aspect-line ${isDashed ? '' : 'western-aspect-chord-solid'}`}
                     onClick={() => onSelectAspect(asp)}
                   />
                 );
@@ -628,6 +631,17 @@ export function WesternChart({
                       y2={glyphPos.y}
                       stroke="rgba(223, 196, 141, 0.24)"
                       strokeWidth="0.65"
+                    />
+                  )}
+                  {isSelected && (
+                    <circle
+                      cx={glyphPos.x}
+                      cy={glyphPos.y}
+                      r={20}
+                      fill="rgba(223, 196, 141, 0.14)"
+                      stroke="rgba(239, 224, 188, 0.55)"
+                      strokeWidth="0.9"
+                      className="selected-halo-pulse"
                     />
                   )}
                   <circle
