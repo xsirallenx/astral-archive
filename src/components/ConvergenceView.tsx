@@ -201,7 +201,7 @@ export function ConvergenceView({ profile, settings }: ConvergenceViewProps) {
   return (
     <div className="phase2-stack animate-enter">
       <div>
-        <div className="eyebrow">EAST MEETS WEST · 東西方命理雙重視角交會</div>
+        <div className="eyebrow">東西方命理雙重視角交會</div>
         <h1 className="workspace-h1" style={{ marginTop: 4 }}>
           {profile.name} 的東西方主題交會
         </h1>
@@ -232,7 +232,7 @@ export function ConvergenceView({ profile, settings }: ConvergenceViewProps) {
         {/* Eastern Pillar: Zi Wei Dou Shu */}
         <section className="folio-panel folio-fiducial convergence-pillar">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span className="eyebrow">EASTERN LENS · 紫微斗數視角</span>
+            <span className="eyebrow">紫微斗數視角</span>
             <span className="tag">{ziwei.schoolName}</span>
           </div>
           <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 19, color: 'var(--gold-bright)' }}>
@@ -280,7 +280,7 @@ export function ConvergenceView({ profile, settings }: ConvergenceViewProps) {
         {/* Western Pillar: Tropical Astrology */}
         <section className="folio-panel folio-fiducial convergence-pillar">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span className="eyebrow">WESTERN LENS · 西洋占星視角</span>
+            <span className="eyebrow">西洋占星視角</span>
             <span className="tag">{western.houseSystemLabel.split(' ')[0]}</span>
           </div>
           <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 19, color: 'var(--gold-bright)' }}>

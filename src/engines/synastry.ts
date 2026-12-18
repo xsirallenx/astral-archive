@@ -19,6 +19,7 @@ export type RelationshipThemeId =
   | 'communication'
   | 'friendship'
   | 'work'
+  | 'values'
   | 'longevity'
   | 'friction';
 
@@ -35,7 +36,7 @@ export interface RelationshipThemeDef {
 export const RELATIONSHIP_THEMES: RelationshipThemeDef[] = [
   {
     id: 'emotion',
-    label: '情感',
+    label: '情感與親密關係',
     subtitle: '情緒需求、親密感與安全感',
     description: '觀察雙方如何安放脆弱、回應彼此情緒節奏，以及在一起時是否容易產生被理解的歸屬感。',
     westernPlanets: ['moon', 'venus', 'sun', 'neptune'],
@@ -44,8 +45,8 @@ export const RELATIONSHIP_THEMES: RelationshipThemeDef[] = [
   },
   {
     id: 'attraction',
-    label: '吸引',
-    subtitle: '浪漫張力、魅力與吸引力',
+    label: '吸引力',
+    subtitle: '浪漫張力、魅力與磁場火花',
     description: '觀察最初點燃好奇心與心動火花的互動頻率，以及彼此氣質中相互牽引的磁力來源。',
     westernPlanets: ['venus', 'mars', 'sun', 'pluto'],
     ziweiPalaces: ['命宮', '夫妻', '子女'],
@@ -53,7 +54,7 @@ export const RELATIONSHIP_THEMES: RelationshipThemeDef[] = [
   },
   {
     id: 'communication',
-    label: '溝通',
+    label: '溝通方式',
     subtitle: '思考方式、理解與表達節奏',
     description: '觀察兩人交換想法、討論日常與處理觀點分歧時的語言默契，以及容易產生誤讀的盲點。',
     westernPlanets: ['mercury', 'sun', 'moon', 'jupiter'],
@@ -71,16 +72,25 @@ export const RELATIONSHIP_THEMES: RelationshipThemeDef[] = [
   },
   {
     id: 'work',
-    label: '共事',
-    subtitle: '合作方式、權責分工與默契',
+    label: '工作合作',
+    subtitle: '合作方式、權責分工與執行默契',
     description: '觀察共同推進目標時的互補效率、決策速度、風險態度，以及彼此最擅長承擔的合作位置。',
     westernPlanets: ['mars', 'saturn', 'mercury', 'sun', 'jupiter'],
     ziweiPalaces: ['官祿', '財帛', '僕役', '命宮'],
     reflectionPrompt: '如果兩人一起完成一個重要專案，誰適合掌舵定方向、誰適合打磨細節與節奏？',
   },
   {
+    id: 'values',
+    label: '價值觀',
+    subtitle: '金錢觀、人生排序與生活品味',
+    description: '觀察兩人對時間、資源、美感與幸福感的優先順序是否相近，以及差異如何成為互補的視野。',
+    westernPlanets: ['venus', 'jupiter', 'saturn', 'sun'],
+    ziweiPalaces: ['財帛', '福德', '命宮'],
+    reflectionPrompt: '在消費、時間分配或人生選擇上，有哪些原則是你們彼此最看重、也最值得先說清楚的？',
+  },
+  {
     id: 'longevity',
-    label: '長期關係',
+    label: '長期相處',
     subtitle: '承諾、責任與經得起時間的穩定性',
     description: '觀察走過新鮮期之後，支撐彼此在現實生活中並肩同行、共同承擔責任的結構底氣。',
     westernPlanets: ['saturn', 'sun', 'moon', 'northNode'],
@@ -89,12 +99,12 @@ export const RELATIONSHIP_THEMES: RelationshipThemeDef[] = [
   },
   {
     id: 'friction',
-    label: '摩擦',
-    subtitle: '容易產生拉扯與需要覺察的象徵位置',
-    description: '盤面中的張力位置並非「不合的判決」，而是提醒雙方提早看見彼此最容易踩線或節奏落差的地方。',
+    label: '權力與衝突',
+    subtitle: '容易產生拉扯、界線磨合與覺察點',
+    description: '盤面中的張力位置並非「不合的判決」，而是提醒雙方提早看見主導權拉扯、界線與節奏落差。',
     westernPlanets: ['mars', 'saturn', 'pluto', 'uranus', 'moon'],
     ziweiPalaces: ['命宮', '夫妻', '福德', '僕役'],
-    reflectionPrompt: '回想過往的小摩擦，究竟是原則衝突，還是彼此表達在乎的方式恰好相反？',
+    reflectionPrompt: '回想過往的小摩擦，究竟是原則與界線衝突，還是彼此表達在乎的方式恰好相反？',
   },
 ];
 

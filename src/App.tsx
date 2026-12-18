@@ -11,8 +11,12 @@ import {
   GraduationCap,
   Layers,
   Menu,
+  Minimize2,
   Moon,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightOpen,
   Plus,
   Settings,
   Sun,
@@ -27,6 +31,7 @@ import { StarfieldCanvas } from './components/StarfieldCanvas';
 import { WesternChart } from './components/WesternChart';
 import { ZiWeiChart } from './components/ZiWeiChart';
 import { formatCoordinates } from './engines/timezone';
+import { formatZhDateTime } from './utils/formatters';
 import {
   computeCurrentSky,
   computeWesternChart,
@@ -38,6 +43,7 @@ import {
 } from './engines/western';
 import {
   computeZiWeiChart,
+  formatPalaceTitle,
   getSanFangSiZhengIndices,
   type ZiWeiPalaceData,
   type ZiWeiStarData,
@@ -161,10 +167,39 @@ export function App() {
   const [showCeremony, setShowCeremony] = useState<boolean>(() => profiles.length === 0);
   const [activeRoom, setActiveRoom] = useState<ActiveRoom>('chart');
   const [chartMode, setChartMode] = useState<ChartViewMode>('split');
-  const [density, setDensity] = useState<ReadingDensity>('complete');
+  const [density, setDensity] = useState<ReadingDensity>('pro');
+  const [lastNonImmersiveDensity, setLastNonImmersiveDensity] = useState<'overview' | 'pro'>('pro');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [horoscopeYear, setHoroscopeYear] = useState<number>(() => new Date().getFullYear());
   const [stargazing, setStargazing] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Escape exits full-screen immersive chart mode cleanly
+  useEffect(() => {
+    if (density !== 'immersive') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDensity(lastNonImmersiveDensity);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [density, lastNonImmersiveDensity]);
+
+  const selectDensityMode = (mode: ReadingDensity) => {
+    if (mode !== 'immersive') {
+      setLastNonImmersiveDensity(mode);
+    }
+    setDensity(mode);
+  };
+
+  const toggleImmersiveChart = () => {
+    if (density === 'immersive') {
+      setDensity(lastNonImmersiveDensity);
+    } else {
+      setLastNonImmersiveDensity(density);
+      setDensity('immersive');
+    }
+  };
 
   // Pre-selected pair for Synastry room
   const [synastryPair, setSynastryPair] = useState<{ a: string | null; b: string | null }>({
@@ -799,6 +834,17 @@ export function App() {
 
             <button
               type="button"
+              id="desktop-sidebar-toggle"
+              className="btn btn-ghost btn-sm desktop-sidebar-btn"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label={sidebarCollapsed ? '展開側邊導覽列' : '收合側邊導覽列'}
+              title={sidebarCollapsed ? '展開側邊導覽列' : '收合側邊導覽列以放大命盤空間'}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
+
+            <button
+              type="button"
               className="brand-mark"
               onClick={() => navigate('chart')}
             >
@@ -924,7 +970,9 @@ export function App() {
         </header>
 
         {/* Body Layout */}
-        <div className="observatory-body observatory-chrome">
+        <div
+          className={`observatory-body observatory-chrome ${sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}
+        >
           {/* Sidebar Navigation */}
           <nav
             className={`observatory-sidebar ${mobileNavOpen ? 'is-open' : ''}`}
@@ -949,9 +997,11 @@ export function App() {
                     id={`nav-${room}`}
                     className={`nav-item ${activeRoom === room ? 'is-active' : ''}`}
                     onClick={() => navigate(room)}
+                    title={sidebarCollapsed ? label : undefined}
                   >
                     <span className="nav-item-main">
-                      <Icon size={15} /> {label}
+                      <Icon size={16} />
+                      <span className="nav-item-label">{label}</span>
                     </span>
                   </button>
                 ))}
@@ -977,23 +1027,25 @@ export function App() {
                     id={`nav-${room}`}
                     className={`nav-item ${activeRoom === room ? 'is-active' : ''}`}
                     onClick={() => navigate(room)}
+                    title={sidebarCollapsed ? label : undefined}
                   >
                     <span className="nav-item-main">
-                      <Icon size={15} /> {label}
+                      <Icon size={16} />
+                      <span className="nav-item-label">{label}</span>
                     </span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div style={{ marginTop: 'auto', paddingTop: 12 }}>
+            <div className="sidebar-footer-note" style={{ marginTop: 'auto', paddingTop: 12 }}>
               <div
                 style={{
                   padding: '10px 11px',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--brass-hairline)',
                   background: 'rgba(11, 17, 31, 0.55)',
-                  fontSize: 11,
+                  fontSize: 11.5,
                   color: 'var(--ink-muted)',
                   lineHeight: 1.65,
                 }}
@@ -1022,161 +1074,261 @@ export function App() {
                 />
               )}
 
-              {activeRoom === 'chart' && ziweiChart && westernChart && (
-                <div className="animate-enter">
-                  {/* Workspace Header */}
-                  <div className="workspace-header">
-                    <div className="workspace-subject">
-                      <div className="eyebrow">個人雙重命盤</div>
-                      <div className="workspace-title-row">
-                        <h1 className="workspace-h1">{activeProfile.name} 的本命星籍</h1>
-                        <span className="tag font-mono-num">
-                          {activeProfile.birthDate}{' '}
-                          {activeProfile.timeUnknown ? '時辰不明' : activeProfile.birthTime}
-                        </span>
+              {activeRoom === 'chart' && ziweiChart && westernChart && (() => {
+                const soulPalace = ziweiChart.palaces[ziweiChart.soulPalaceIndex];
+                const bodyPalace = ziweiChart.palaces[ziweiChart.bodyPalaceIndex];
+                const sunPlanet = westernChart.planets.find((p) => p.id === 'sun');
+                const moonPlanet = westernChart.planets.find((p) => p.id === 'moon');
+                const handleInspectorSelectPalace = (palace: ZiWeiPalaceData) => {
+                  const sf = getSanFangSiZhengIndices(palace.index).all.map((i) => ziweiChart.palaces[i]);
+                  handleSelectZiWeiPalace(palace, sf);
+                };
+
+                const renderInspector = () => (
+                  <InspectorPanel
+                    target={inspection}
+                    onSelectZiWeiPalace={handleInspectorSelectPalace}
+                    onSelectZiWeiStar={handleSelectZiWeiStar}
+                    onSelectWesternAspect={handleSelectWesternAspect}
+                    onSelectWesternPlanet={(p) =>
+                      handleSelectWesternPlanet(
+                        p,
+                        westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
+                      )
+                    }
+                    onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                    onCollapse={() => setInspectorCollapsed(true)}
+                  />
+                );
+
+                return (
+                  <div className="animate-enter">
+                    {/* Workspace Header */}
+                    <div className="workspace-header">
+                      <div className="workspace-subject">
+                        <div className="eyebrow">個人雙重命盤</div>
+                        <div className="workspace-title-row">
+                          <h1 className="workspace-h1">{activeProfile.name} 的本命星籍</h1>
+                          <span className="tag font-mono-num">
+                            {formatZhDateTime(
+                              activeProfile.birthDate,
+                              activeProfile.birthTime,
+                              activeProfile.timeUnknown
+                            )}
+                          </span>
+                        </div>
+                        <div className="workspace-meta">
+                          <span>
+                            出生地：{activeProfile.birthPlace.name}（
+                            {formatCoordinates(
+                              activeProfile.birthPlace.lat,
+                              activeProfile.birthPlace.lng
+                            )}
+                            ）
+                          </span>
+                          <span>·</span>
+                          <span className="font-mono-num">
+                            {westernChart.instant.offsetLabel}
+                            {westernChart.instant.isDstActive ? ' 歷史夏令時間' : ''}
+                          </span>
+                        </div>
                       </div>
-                      <div className="workspace-meta">
+
+                      {/* View Mode & 3 Reading Modes */}
+                      <div className="workspace-controls">
+                        <div className="segmented" role="group" aria-label="命盤視圖切換">
+                          <button
+                            type="button"
+                            id="view-mode-ziwei"
+                            className={`segmented-btn ${chartMode === 'ziwei' ? 'is-active' : ''}`}
+                            onClick={() => setChartMode('ziwei')}
+                          >
+                            紫微斗數
+                          </button>
+                          <button
+                            type="button"
+                            id="view-mode-western"
+                            className={`segmented-btn ${chartMode === 'western' ? 'is-active' : ''}`}
+                            onClick={() => setChartMode('western')}
+                          >
+                            西洋占星
+                          </button>
+                          <button
+                            type="button"
+                            id="view-mode-split"
+                            className={`segmented-btn ${chartMode === 'split' ? 'is-active' : ''}`}
+                            onClick={() => setChartMode('split')}
+                          >
+                            東西並排
+                          </button>
+                        </div>
+
+                        <div className="segmented" role="group" aria-label="命盤閱讀模式">
+                          <button
+                            type="button"
+                            id="density-overview"
+                            className={`segmented-btn ${density === 'overview' ? 'is-active' : ''}`}
+                            onClick={() => selectDensityMode('overview')}
+                            title="以易讀方式呈現核心星曜、人格重點與精簡盤面"
+                          >
+                            概覽模式
+                          </button>
+                          <button
+                            type="button"
+                            id="density-pro"
+                            className={`segmented-btn ${density === 'pro' ? 'is-active' : ''}`}
+                            onClick={() => selectDensityMode('pro')}
+                            title="完整呈現十二宮、輔雜曜、度數、相位與四化"
+                          >
+                            專業模式
+                          </button>
+                          <button
+                            type="button"
+                            id="density-immersive"
+                            className={`segmented-btn ${density === 'immersive' ? 'is-active' : ''}`}
+                            onClick={() => selectDensityMode('immersive')}
+                            title="全螢幕沉浸探索命盤（支援拖曳縮放與可收合解讀）"
+                          >
+                            沉浸模式
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Overview Mode: Open Editorial Core Summary Ribbon (shares identical chart data) */}
+                    {density === 'overview' && (
+                      <section className="overview-ribbon animate-enter" aria-label="本命核心星象概覽">
+                        <button
+                          type="button"
+                          className="overview-stat"
+                          style={{ background: 'none', border: 'none', textAlign: 'left', padding: 0, cursor: 'pointer' }}
+                          onClick={() => {
+                            if (soulPalace) handleInspectorSelectPalace(soulPalace);
+                          }}
+                          title="點擊檢視命宮詳解"
+                        >
+                          <span className="overview-stat-label">紫微命宮主星</span>
+                          <span className="overview-stat-value">
+                            {soulPalace?.majorStars.length
+                              ? soulPalace.majorStars.map((s) => s.name).join('・')
+                              : '空宮（借對宮）'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="overview-stat"
+                          style={{ background: 'none', border: 'none', textAlign: 'left', padding: 0, cursor: 'pointer' }}
+                          onClick={() => {
+                            if (bodyPalace) handleInspectorSelectPalace(bodyPalace);
+                          }}
+                          title="點擊檢視身宮詳解"
+                        >
+                          <span className="overview-stat-label">身宮落點與五行局</span>
+                          <span className="overview-stat-value">
+                            {bodyPalace ? formatPalaceTitle(bodyPalace.name) : '—'} · {ziweiChart.fiveElementsClass}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="overview-stat"
+                          style={{ background: 'none', border: 'none', textAlign: 'left', padding: 0, cursor: 'pointer' }}
+                          onClick={() => {
+                            if (sunPlanet) {
+                              handleSelectWesternPlanet(
+                                sunPlanet,
+                                westernChart.aspects.filter(
+                                  (a) => a.planetA === sunPlanet.id || a.planetB === sunPlanet.id
+                                )
+                              );
+                            }
+                          }}
+                          title="點擊檢視太陽星座詳解"
+                        >
+                          <span className="overview-stat-label">西洋太陽</span>
+                          <span className="overview-stat-value">
+                            <span className="astro-glyph">{sunPlanet?.sign.glyph}</span>{' '}
+                            {sunPlanet?.sign.name} {sunPlanet?.formattedDegree}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="overview-stat"
+                          style={{ background: 'none', border: 'none', textAlign: 'left', padding: 0, cursor: 'pointer' }}
+                          onClick={() => {
+                            if (moonPlanet) {
+                              handleSelectWesternPlanet(
+                                moonPlanet,
+                                westernChart.aspects.filter(
+                                  (a) => a.planetA === moonPlanet.id || a.planetB === moonPlanet.id
+                                )
+                              );
+                            }
+                          }}
+                          title="點擊檢視月亮星座詳解"
+                        >
+                          <span className="overview-stat-label">西洋月亮</span>
+                          <span className="overview-stat-value">
+                            <span className="astro-glyph">{moonPlanet?.sign.glyph}</span>{' '}
+                            {moonPlanet?.sign.name} {moonPlanet?.formattedDegree}
+                          </span>
+                        </button>
+
+                        <div className="overview-stat">
+                          <span className="overview-stat-label">上升星座 (ASC)</span>
+                          <span className="overview-stat-value">
+                            {westernChart.ascendant ? (
+                              <>
+                                <span className="astro-glyph">{westernChart.ascendant.sign.glyph}</span>{' '}
+                                {westernChart.ascendant.sign.name} {westernChart.ascendant.formattedDegree}
+                              </>
+                            ) : (
+                              '時辰不明'
+                            )}
+                          </span>
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Transparent School & Calculation Declaration Bar */}
+                    <div className="rule-strip">
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
                         <span>
-                          出生地：{activeProfile.birthPlace.name}（
-                          {formatCoordinates(
-                            activeProfile.birthPlace.lat,
-                            activeProfile.birthPlace.lng
-                          )}
-                          ）
+                          <strong style={{ color: 'var(--gold-champagne)', fontWeight: 500 }}>紫微規則：</strong>
+                          {ziweiChart.ruleSummary}
                         </span>
-                        <span>·</span>
-                        <span className="font-mono-num">
-                          {westernChart.instant.offsetLabel}
-                          {westernChart.instant.isDstActive ? ' 歷史夏令時間' : ''}
+                        <span>
+                          <strong style={{ color: 'var(--gold-champagne)', fontWeight: 500 }}>西占規則：</strong>
+                          {westernChart.ruleSummary}
                         </span>
                       </div>
-                    </div>
-
-                    {/* View Mode & Reading Density Controls */}
-                    <div className="workspace-controls">
-                      <div className="segmented" role="group" aria-label="命盤視圖切換">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {inspectorCollapsed && (
+                          <button
+                            type="button"
+                            id="reopen-inspector-btn"
+                            className="btn btn-sm"
+                            onClick={() => setInspectorCollapsed(false)}
+                          >
+                            <PanelRightOpen size={14} /> 展開解讀面板
+                          </button>
+                        )}
                         <button
                           type="button"
-                          id="view-mode-ziwei"
-                          className={`segmented-btn ${chartMode === 'ziwei' ? 'is-active' : ''}`}
-                          onClick={() => setChartMode('ziwei')}
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => navigate('settings')}
                         >
-                          紫微斗數
-                        </button>
-                        <button
-                          type="button"
-                          id="view-mode-western"
-                          className={`segmented-btn ${chartMode === 'western' ? 'is-active' : ''}`}
-                          onClick={() => setChartMode('western')}
-                        >
-                          西洋占星
-                        </button>
-                        <button
-                          type="button"
-                          id="view-mode-split"
-                          className={`segmented-btn ${chartMode === 'split' ? 'is-active' : ''}`}
-                          onClick={() => setChartMode('split')}
-                        >
-                          東西並排
-                        </button>
-                      </div>
-
-                      <div className="segmented" role="group" aria-label="命盤閱讀模式">
-                        <button
-                          type="button"
-                          id="density-simple"
-                          className={`segmented-btn ${density === 'simple' ? 'is-active' : ''}`}
-                          onClick={() => setDensity('simple')}
-                        >
-                          簡易模式
-                        </button>
-                        <button
-                          type="button"
-                          id="density-complete"
-                          className={`segmented-btn ${density === 'complete' ? 'is-active' : ''}`}
-                          onClick={() => setDensity('complete')}
-                        >
-                          完整模式
-                        </button>
-                        <button
-                          type="button"
-                          id="density-explore"
-                          className={`segmented-btn ${density === 'explore' ? 'is-active' : ''}`}
-                          onClick={() => setDensity('explore')}
-                        >
-                          探索模式
+                          調整流派與宮位制 →
                         </button>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Transparent School & Calculation Declaration Bar */}
-                  <div className="rule-strip">
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
-                      <span>
-                        <strong style={{ color: 'var(--gold-champagne)', fontWeight: 500 }}>紫微規則：</strong>
-                        {ziweiChart.ruleSummary}
-                      </span>
-                      <span>
-                        <strong style={{ color: 'var(--gold-champagne)', fontWeight: 500 }}>西占規則：</strong>
-                        {westernChart.ruleSummary}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => navigate('settings')}
-                    >
-                      調整流派與宮位制 →
-                    </button>
-                  </div>
-
-                  {/* Chart Stage + Archival Inspector */}
-                  {chartMode === 'split' ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                      <div className="split-charts-row">
-                        <ZiWeiChart
-                          chart={ziweiChart}
-                          density={density}
-                          horoscopeYear={horoscopeYear}
-                          onHoroscopeYearChange={setHoroscopeYear}
-                          selectedPalaceIndex={selectedZiWeiPalaceIdx}
-                          selectedStarName={selectedZiWeiStarName}
-                          onSelectPalace={handleSelectZiWeiPalace}
-                          onSelectStar={handleSelectZiWeiStar}
-                          onSelectMutagen={handleSelectZiWeiMutagen}
-                          onOpenGlossaryTerm={handleOpenGlossaryTerm}
-                        />
-                        <WesternChart
-                          chart={westernChart}
-                          density={density}
-                          selectedPlanetId={selectedWesternPlanetId}
-                          selectedAspectId={selectedWesternAspectId}
-                          selectedHouseNum={selectedWesternHouseNum}
-                          onSelectPlanet={handleSelectWesternPlanet}
-                          onSelectHouse={handleSelectWesternHouse}
-                          onSelectAspect={handleSelectWesternAspect}
-                          onSelectSign={handleSelectWesternSign}
-                          onOpenGlossaryTerm={handleOpenGlossaryTerm}
-                        />
-                      </div>
-                      <InspectorPanel
-                        target={inspection}
-                        onSelectZiWeiStar={handleSelectZiWeiStar}
-                        onSelectWesternAspect={handleSelectWesternAspect}
-                        onSelectWesternPlanet={(p) =>
-                          handleSelectWesternPlanet(
-                            p,
-                            westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
-                          )
-                        }
-                        onOpenGlossaryTerm={handleOpenGlossaryTerm}
-                      />
-                    </div>
-                  ) : (
-                    <div className="workspace-grid">
-                      <div>
-                        {chartMode === 'ziwei' ? (
+                    {/* Chart Stage + Collapsible Archival Inspector */}
+                    {chartMode === 'split' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                        <div className="split-charts-row">
                           <ZiWeiChart
                             chart={ziweiChart}
                             density={density}
@@ -1188,8 +1340,9 @@ export function App() {
                             onSelectStar={handleSelectZiWeiStar}
                             onSelectMutagen={handleSelectZiWeiMutagen}
                             onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                            isImmersive={density === 'immersive'}
+                            onToggleImmersive={toggleImmersiveChart}
                           />
-                        ) : (
                           <WesternChart
                             chart={westernChart}
                             density={density}
@@ -1201,25 +1354,54 @@ export function App() {
                             onSelectAspect={handleSelectWesternAspect}
                             onSelectSign={handleSelectWesternSign}
                             onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                            isImmersive={density === 'immersive'}
+                            onToggleImmersive={toggleImmersiveChart}
                           />
-                        )}
+                        </div>
+                        {!inspectorCollapsed && renderInspector()}
                       </div>
-                      <InspectorPanel
-                        target={inspection}
-                        onSelectZiWeiStar={handleSelectZiWeiStar}
-                        onSelectWesternAspect={handleSelectWesternAspect}
-                        onSelectWesternPlanet={(p) =>
-                          handleSelectWesternPlanet(
-                            p,
-                            westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
-                          )
-                        }
-                        onOpenGlossaryTerm={handleOpenGlossaryTerm}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
+                    ) : (
+                      <div className={`workspace-grid ${inspectorCollapsed ? 'is-inspector-collapsed' : ''}`}>
+                        <div>
+                          {chartMode === 'ziwei' ? (
+                            <ZiWeiChart
+                              chart={ziweiChart}
+                              density={density}
+                              horoscopeYear={horoscopeYear}
+                              onHoroscopeYearChange={setHoroscopeYear}
+                              selectedPalaceIndex={selectedZiWeiPalaceIdx}
+                              selectedStarName={selectedZiWeiStarName}
+                              onSelectPalace={handleSelectZiWeiPalace}
+                              onSelectStar={handleSelectZiWeiStar}
+                              onSelectMutagen={handleSelectZiWeiMutagen}
+                              onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                              isImmersive={density === 'immersive'}
+                              onToggleImmersive={toggleImmersiveChart}
+                            />
+                          ) : (
+                            <WesternChart
+                              chart={westernChart}
+                              density={density}
+                              selectedPlanetId={selectedWesternPlanetId}
+                              selectedAspectId={selectedWesternAspectId}
+                              selectedHouseNum={selectedWesternHouseNum}
+                              onSelectPlanet={handleSelectWesternPlanet}
+                              onSelectHouse={handleSelectWesternHouse}
+                              onSelectAspect={handleSelectWesternAspect}
+                              onSelectSign={handleSelectWesternSign}
+                              onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                              isImmersive={density === 'immersive'}
+                              onToggleImmersive={toggleImmersiveChart}
+                            />
+                          )}
+                        </div>
+                        {!inspectorCollapsed && renderInspector()}
+                      </div>
+                    )}
+
+                  </div>
+                );
+              })()}
 
               {activeRoom === 'roster' && (
                 <RosterView
@@ -1298,6 +1480,188 @@ export function App() {
           </main>
         </div>
       </div>
+
+      {/* True Full-Viewport Immersive Chart Mode Overlay (outside transformed ancestors) */}
+      {activeRoom === 'chart' && density === 'immersive' && ziweiChart && westernChart && (
+        <div className="immersive-overlay" role="dialog" aria-modal="true" aria-label="全螢幕沉浸命盤模式">
+          <div className="immersive-topbar">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span className="eyebrow">沉浸式全螢幕命盤</span>
+              <strong className="font-serif-zh" style={{ fontSize: 16, color: 'var(--ink-ivory)' }}>
+                {activeProfile.name}
+              </strong>
+              <span className="tag font-mono-num">
+                {formatZhDateTime(
+                  activeProfile.birthDate,
+                  activeProfile.birthTime,
+                  activeProfile.timeUnknown
+                )}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div className="segmented" role="group" aria-label="沉浸模式視圖切換">
+                <button
+                  type="button"
+                  className={`segmented-btn ${chartMode === 'ziwei' ? 'is-active' : ''}`}
+                  onClick={() => setChartMode('ziwei')}
+                >
+                  紫微斗數
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${chartMode === 'western' ? 'is-active' : ''}`}
+                  onClick={() => setChartMode('western')}
+                >
+                  西洋占星
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${chartMode === 'split' ? 'is-active' : ''}`}
+                  onClick={() => setChartMode('split')}
+                >
+                  東西並排
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setInspectorCollapsed((v) => !v)}
+              >
+                <PanelRightOpen size={14} />
+                {inspectorCollapsed ? '展開解讀' : '收合解讀'}
+              </button>
+
+              <button
+                type="button"
+                id="exit-immersive-btn"
+                className="btn btn-ceremony btn-sm"
+                onClick={toggleImmersiveChart}
+              >
+                <Minimize2 size={14} /> 離開沉浸模式 (Esc)
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={`immersive-body ${inspectorCollapsed || chartMode === 'split' ? 'is-inspector-collapsed' : ''}`}
+          >
+            {chartMode === 'split' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                <div className="split-charts-row">
+                  <ZiWeiChart
+                    chart={ziweiChart}
+                    density="immersive"
+                    horoscopeYear={horoscopeYear}
+                    onHoroscopeYearChange={setHoroscopeYear}
+                    selectedPalaceIndex={selectedZiWeiPalaceIdx}
+                    selectedStarName={selectedZiWeiStarName}
+                    onSelectPalace={handleSelectZiWeiPalace}
+                    onSelectStar={handleSelectZiWeiStar}
+                    onSelectMutagen={handleSelectZiWeiMutagen}
+                    onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                    isImmersive
+                    onToggleImmersive={toggleImmersiveChart}
+                  />
+                  <WesternChart
+                    chart={westernChart}
+                    density="immersive"
+                    selectedPlanetId={selectedWesternPlanetId}
+                    selectedAspectId={selectedWesternAspectId}
+                    selectedHouseNum={selectedWesternHouseNum}
+                    onSelectPlanet={handleSelectWesternPlanet}
+                    onSelectHouse={handleSelectWesternHouse}
+                    onSelectAspect={handleSelectWesternAspect}
+                    onSelectSign={handleSelectWesternSign}
+                    onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                    isImmersive
+                    onToggleImmersive={toggleImmersiveChart}
+                  />
+                </div>
+                {!inspectorCollapsed && (
+                  <InspectorPanel
+                    target={inspection}
+                    onSelectZiWeiPalace={(palace) => {
+                      const sf = getSanFangSiZhengIndices(palace.index).all.map(
+                        (i) => ziweiChart.palaces[i]
+                      );
+                      handleSelectZiWeiPalace(palace, sf);
+                    }}
+                    onSelectZiWeiStar={handleSelectZiWeiStar}
+                    onSelectWesternAspect={handleSelectWesternAspect}
+                    onSelectWesternPlanet={(p) =>
+                      handleSelectWesternPlanet(
+                        p,
+                        westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
+                      )
+                    }
+                    onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                    onCollapse={() => setInspectorCollapsed(true)}
+                  />
+                )}
+              </div>
+            ) : (
+              <>
+                <div>
+                  {chartMode === 'ziwei' ? (
+                    <ZiWeiChart
+                      chart={ziweiChart}
+                      density="immersive"
+                      horoscopeYear={horoscopeYear}
+                      onHoroscopeYearChange={setHoroscopeYear}
+                      selectedPalaceIndex={selectedZiWeiPalaceIdx}
+                      selectedStarName={selectedZiWeiStarName}
+                      onSelectPalace={handleSelectZiWeiPalace}
+                      onSelectStar={handleSelectZiWeiStar}
+                      onSelectMutagen={handleSelectZiWeiMutagen}
+                      onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                      isImmersive
+                      onToggleImmersive={toggleImmersiveChart}
+                    />
+                  ) : (
+                    <WesternChart
+                      chart={westernChart}
+                      density="immersive"
+                      selectedPlanetId={selectedWesternPlanetId}
+                      selectedAspectId={selectedWesternAspectId}
+                      selectedHouseNum={selectedWesternHouseNum}
+                      onSelectPlanet={handleSelectWesternPlanet}
+                      onSelectHouse={handleSelectWesternHouse}
+                      onSelectAspect={handleSelectWesternAspect}
+                      onSelectSign={handleSelectWesternSign}
+                      onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                      isImmersive
+                      onToggleImmersive={toggleImmersiveChart}
+                    />
+                  )}
+                </div>
+                {!inspectorCollapsed && (
+                  <InspectorPanel
+                    target={inspection}
+                    onSelectZiWeiPalace={(palace) => {
+                      const sf = getSanFangSiZhengIndices(palace.index).all.map(
+                        (i) => ziweiChart.palaces[i]
+                      );
+                      handleSelectZiWeiPalace(palace, sf);
+                    }}
+                    onSelectZiWeiStar={handleSelectZiWeiStar}
+                    onSelectWesternAspect={handleSelectWesternAspect}
+                    onSelectWesternPlanet={(p) =>
+                      handleSelectWesternPlanet(
+                        p,
+                        westernChart.aspects.filter((a) => a.planetA === p.id || a.planetB === p.id)
+                      )
+                    }
+                    onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                    onCollapse={() => setInspectorCollapsed(true)}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }

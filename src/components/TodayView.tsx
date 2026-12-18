@@ -149,7 +149,7 @@ export function TodayView({
       {/* Header & Time-Travel Date Switcher */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">DAILY OBSERVATORY · 今日天象與時間旅行</div>
+          <div className="eyebrow">今日天象與時間旅行</div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
             {profile.name} 的每日星象觀測台
           </h1>
@@ -241,7 +241,7 @@ export function TodayView({
         {daily.themes.map((t) => (
           <article key={t.title} className="folio-panel phase2-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <span className="eyebrow">DAILY FOCUS</span>
+              <span className="eyebrow">今日觀測主題</span>
               <span className="tag font-mono-num">{t.source}</span>
             </div>
             <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 16, color: 'var(--gold-bright)' }}>
@@ -260,7 +260,7 @@ export function TodayView({
         <section className="folio-panel phase2-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <div>
-              <div className="eyebrow">EPHEMERIS · 當日真實天象</div>
+              <div className="eyebrow">當日真實天象</div>
               <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 17 }}>
                 行星黃經與逆行狀態
               </h2>
@@ -327,7 +327,7 @@ export function TodayView({
         <section className="folio-panel phase2-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <div>
-              <div className="eyebrow">PERSONAL TRANSITS · 個人行運與流日</div>
+              <div className="eyebrow">個人行運與流日</div>
               <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 17 }}>
                 行運對本命共振 × 紫微流運
               </h2>

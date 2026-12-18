@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeftRight,
   Bookmark,
   Calendar,
   Compass,
@@ -27,6 +28,8 @@ import type {
   CalculationSettings,
   SavedSynastry,
 } from '../types/archive';
+import { formatZhDate } from '../utils/formatters';
+import { ChartViewport } from './ChartViewport';
 import { TermHint } from './TermHint';
 
 interface SynastryViewProps {
@@ -50,9 +53,46 @@ const ASPECT_COLORS: Record<AspectTypeId, string> = {
   opposition: '#d08275',
 };
 
+const PERSON_A_COLOR = '#DFC48D';
+const PERSON_B_COLOR = '#7FB2D9';
+
 function polarToXY(cx: number, cy: number, r: number, svgAngleDeg: number) {
   const rad = (svgAngleDeg * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+/**
+ * Spreads planet marker display angles around a circle so close conjunctions
+ * never overlap while preserving leader ticks back to true ecliptic longitudes.
+ */
+function spreadPlanetAngles(
+  planets: PlanetPosition[],
+  lonToAngle: (lon: number) => number,
+  minSepDeg: number
+): Array<{ planet: PlanetPosition; trueAngle: number; displayAngle: number }> {
+  const items = planets
+    .map((planet) => {
+      const trueAngle = lonToAngle(planet.longitude);
+      return { planet, trueAngle, displayAngle: trueAngle };
+    })
+    .sort((a, b) => a.trueAngle - b.trueAngle);
+
+  for (let pass = 0; pass < 10; pass++) {
+    for (let i = 0; i < items.length; i++) {
+      const curr = items[i];
+      const next = items[(i + 1) % items.length];
+      const diff =
+        i === items.length - 1
+          ? next.displayAngle + 360 - curr.displayAngle
+          : next.displayAngle - curr.displayAngle;
+      if (diff < minSepDeg) {
+        const push = (minSepDeg - diff) / 2 + 0.15;
+        curr.displayAngle = norm360(curr.displayAngle - push);
+        next.displayAngle = norm360(next.displayAngle + push);
+      }
+    }
+  }
+  return items;
 }
 
 function todayStr(): string {
@@ -157,6 +197,13 @@ export function SynastryView({
     window.setTimeout(() => setConverging(false), 620);
   };
 
+  const handleSwapPair = () => {
+    if (!profileA || !profileB) return;
+    setProfileAId(profileB.id);
+    setProfileBId(profileA.id);
+    triggerConverge();
+  };
+
   const handleSavePair = () => {
     if (!profileA || !profileB) return;
     const now = new Date().toISOString();
@@ -222,7 +269,7 @@ export function SynastryView({
     return (
       <div className="phase2-stack animate-enter">
         <section className="folio-panel folio-fiducial upcoming-preview">
-          <div className="eyebrow">SYNASTRY · 雙星交會合盤</div>
+          <div className="eyebrow">雙星交會合盤</div>
           <h1 className="workspace-h1">需要至少兩位人物才能展開雙星交會</h1>
           <p style={{ margin: 0, color: 'var(--ink-secondary)', lineHeight: 1.8 }}>
             雙星交會不限於你本人與他人，只要群星名冊中有兩位以上人物，即可任選 A、B 兩張命盤進行西洋雙輪比較盤、組合中點盤與紫微斗數合盤對照。
@@ -246,123 +293,248 @@ export function SynastryView({
     );
   }
 
-  // Bi-Wheel / Composite SVG renderer
+  // Bi-Wheel SVG renderer with anti-collision & bidirectional highlighting
   const renderBiWheel = () => {
     if (!synastry) return null;
     const cx = 300;
     const cy = 300;
-    const rOuter = 274;
-    const rZodiacOuter = 262;
-    const rZodiacInner = 228;
-    const rOuterPlanets = 204; // Person B
-    const rInnerPlanets = 166; // Person A
-    const rAspectHub = 140;
+    const rOuter = 276;
+    const rZodiacOuter = 266;
+    const rZodiacInner = 232;
+    const rOuterPlanets = 207; // Person B
+    const rDividerRing = 186;
+    const rInnerPlanets = 163; // Person A
+    const rAspectHub = 138;
 
     const anchorLon = synastry.westernA.ascendant?.longitude ?? 0;
     const lonToAngle = (lon: number) => norm360(180 - (lon - anchorLon));
 
     const coreA = synastry.westernA.planets.filter((p) => p.id !== 'northNode');
     const coreB = synastry.westernB.planets.filter((p) => p.id !== 'northNode');
-    const chords = themeCrossAspects.slice(0, 18);
+    const placedA = spreadPlanetAngles(coreA, lonToAngle, 12.5);
+    const placedB = spreadPlanetAngles(coreB, lonToAngle, 11.5);
+
+    const visibleChords = themeCrossAspects.slice(0, 18);
+    // Ensure selected aspect (e.g. from matrix) is always drawn even if outside top 18
+    const chords =
+      selectedAspect && !visibleChords.some((c) => c.id === selectedAspect.id)
+        ? [selectedAspect, ...visibleChords]
+        : visibleChords;
+
+    const selectPlanetAspect = (side: 'A' | 'B', planetId: string) => {
+      const pool = themeCrossAspects.length > 0 ? themeCrossAspects : synastry.crossAspects;
+      const match =
+        pool.find((a) => (side === 'A' ? a.planetA.id === planetId : a.planetB.id === planetId)) ??
+        synastry.crossAspects.find((a) =>
+          side === 'A' ? a.planetA.id === planetId : a.planetB.id === planetId
+        );
+      if (match) setSelectedAspect(match);
+    };
 
     return (
-      <div className={`synastry-wheel-stage ${converging ? 'is-converging' : ''}`}>
-        <svg viewBox="0 0 600 600" className="western-wheel-svg" role="img" aria-label="雙人比較星盤">
-          <circle cx={cx} cy={cy} r={rOuter} fill="rgba(7, 11, 22, 0.94)" stroke="rgba(223,196,141,0.48)" strokeWidth="1.2" />
-          <circle cx={cx} cy={cy} r={rZodiacInner} fill="none" stroke="rgba(223,196,141,0.38)" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={185} fill="none" stroke="rgba(137,165,191,0.28)" strokeWidth="0.8" strokeDasharray="2 3" />
-          <circle cx={cx} cy={cy} r={rAspectHub} fill="rgba(6,10,20,0.85)" stroke="rgba(223,196,141,0.3)" strokeWidth="0.9" />
+      <ChartViewport title="雙人比較盤縮放視口">
+        <div className={`synastry-wheel-stage ${converging ? 'is-converging' : ''}`}>
+          <svg viewBox="0 0 600 600" className="western-wheel-svg" role="img" aria-label="雙人比較星盤">
+            <circle cx={cx} cy={cy} r={rOuter} fill="rgba(7, 11, 22, 0.94)" stroke="rgba(223,196,141,0.48)" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={rZodiacInner} fill="none" stroke="rgba(223,196,141,0.38)" strokeWidth="1" />
+            <circle cx={cx} cy={cy} r={rDividerRing} fill="none" stroke="rgba(127,178,217,0.34)" strokeWidth="0.9" strokeDasharray="2 3" />
+            <circle cx={cx} cy={cy} r={rAspectHub} fill="rgba(6,10,20,0.88)" stroke="rgba(223,196,141,0.32)" strokeWidth="0.9" />
 
-          {/* 12 Zodiac Sign Dividers & Glyphs */}
-          {ZODIAC_SIGNS.map((sign) => {
-            const startAng = lonToAngle(sign.index * 30);
-            const midAng = lonToAngle(sign.index * 30 + 15);
-            const p1 = polarToXY(cx, cy, rZodiacInner, startAng);
-            const p2 = polarToXY(cx, cy, rZodiacOuter, startAng);
-            const lbl = polarToXY(cx, cy, (rZodiacInner + rZodiacOuter) / 2, midAng);
-            return (
-              <g key={sign.id}>
-                <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="rgba(223,196,141,0.22)" strokeWidth="0.7" />
-                <text
-                  x={lbl.x}
-                  y={lbl.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="rgba(223,196,141,0.78)"
-                  fontSize="14.5"
-                  className="astro-glyph"
+            {/* 12 Zodiac Sign Dividers & Glyphs */}
+            {ZODIAC_SIGNS.map((sign) => {
+              const startAng = lonToAngle(sign.index * 30);
+              const midAng = lonToAngle(sign.index * 30 + 15);
+              const p1 = polarToXY(cx, cy, rZodiacInner, startAng);
+              const p2 = polarToXY(cx, cy, rZodiacOuter, startAng);
+              const lbl = polarToXY(cx, cy, (rZodiacInner + rZodiacOuter) / 2, midAng);
+              return (
+                <g key={sign.id}>
+                  <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="rgba(223,196,141,0.22)" strokeWidth="0.7" />
+                  <text
+                    x={lbl.x}
+                    y={lbl.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="rgba(223,196,141,0.82)"
+                    fontSize="14.5"
+                    className="astro-glyph"
+                  >
+                    {sign.glyph}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Cross-Aspect Chords */}
+            {chords.map((asp) => {
+              const ptA = polarToXY(cx, cy, rAspectHub, lonToAngle(asp.planetA.longitude));
+              const ptB = polarToXY(cx, cy, rAspectHub, lonToAngle(asp.planetB.longitude));
+              const isSel = selectedAspect?.id === asp.id;
+              return (
+                <g key={asp.id}>
+                  {/* Invisible wider hit area for effortless clicking */}
+                  <line
+                    x1={ptA.x}
+                    y1={ptA.y}
+                    x2={ptB.x}
+                    y2={ptB.y}
+                    stroke="transparent"
+                    strokeWidth={10}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setSelectedAspect(asp)}
+                  />
+                  <line
+                    x1={ptA.x}
+                    y1={ptA.y}
+                    x2={ptB.x}
+                    y2={ptB.y}
+                    stroke={ASPECT_COLORS[asp.type.id]}
+                    strokeWidth={isSel ? 2.6 : 1.15}
+                    strokeOpacity={isSel ? 1 : selectedAspect ? 0.16 : 0.65}
+                    strokeDasharray={asp.type.id === 'sextile' ? '3 3' : undefined}
+                    className="wheel-aspect-line"
+                    style={{ pointerEvents: 'none' }}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Inner Ring: Person A Planets (Champagne Gold) */}
+            {placedA.map(({ planet: p, trueAngle, displayAngle }) => {
+              const pt = polarToXY(cx, cy, rInnerPlanets, displayAngle);
+              const tickHub = polarToXY(cx, cy, rAspectHub, trueAngle);
+              const tickOuter = polarToXY(cx, cy, rAspectHub + 8, trueAngle);
+              const isEndpoint = selectedAspect?.planetA.id === p.id;
+              return (
+                <g
+                  key={`A-${p.id}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => selectPlanetAspect('A', p.id)}
                 >
-                  {sign.glyph}
-                </text>
-              </g>
-            );
-          })}
+                  <title>
+                    {synastry.profileA.name} {p.name}（{p.sign.name} {p.formattedDegree}）
+                  </title>
+                  <line
+                    x1={tickHub.x}
+                    y1={tickHub.y}
+                    x2={tickOuter.x}
+                    y2={tickOuter.y}
+                    stroke={PERSON_A_COLOR}
+                    strokeOpacity={isEndpoint ? 0.95 : 0.4}
+                    strokeWidth={isEndpoint ? 1.4 : 0.75}
+                  />
+                  <line
+                    x1={tickOuter.x}
+                    y1={tickOuter.y}
+                    x2={pt.x}
+                    y2={pt.y}
+                    stroke={PERSON_A_COLOR}
+                    strokeOpacity={isEndpoint ? 0.7 : 0.22}
+                    strokeWidth="0.6"
+                  />
+                  {isEndpoint && (
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r="15.5"
+                      fill="rgba(223,196,141,0.18)"
+                      stroke={PERSON_A_COLOR}
+                      strokeWidth="1.2"
+                      strokeDasharray="2 2"
+                    />
+                  )}
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r="11"
+                    fill={isEndpoint ? 'rgba(34,27,16,0.96)' : 'rgba(11,17,31,0.94)'}
+                    stroke={PERSON_A_COLOR}
+                    strokeWidth={isEndpoint ? 1.8 : 1}
+                  />
+                  <text
+                    x={pt.x}
+                    y={pt.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="#F5E7C4"
+                    fontSize="12"
+                    className="astro-glyph"
+                  >
+                    {p.glyph}
+                  </text>
+                </g>
+              );
+            })}
 
-          {/* Cross-Aspect Chords */}
-          {chords.map((asp) => {
-            const ptA = polarToXY(cx, cy, rAspectHub, lonToAngle(asp.planetA.longitude));
-            const ptB = polarToXY(cx, cy, rAspectHub, lonToAngle(asp.planetB.longitude));
-            const isSel = selectedAspect?.id === asp.id;
-            return (
-              <line
-                key={asp.id}
-                x1={ptA.x}
-                y1={ptA.y}
-                x2={ptB.x}
-                y2={ptB.y}
-                stroke={ASPECT_COLORS[asp.type.id]}
-                strokeWidth={isSel ? 2.2 : 1.05}
-                strokeOpacity={isSel ? 1 : selectedAspect ? 0.2 : 0.62}
-                strokeDasharray={asp.type.id === 'sextile' ? '3 3' : undefined}
-                className="wheel-aspect-line"
-                onClick={() => setSelectedAspect(asp)}
-              />
-            );
-          })}
-
-          {/* Inner Ring: Person A Planets (Champagne Gold) */}
-          {coreA.map((p) => {
-            const pt = polarToXY(cx, cy, rInnerPlanets, lonToAngle(p.longitude));
-            return (
-              <g key={`A-${p.id}`}>
-                <circle cx={pt.x} cy={pt.y} r="10.5" fill="rgba(11,17,31,0.92)" stroke="#DFC48D" strokeWidth="0.95" />
-                <text
-                  x={pt.x}
-                  y={pt.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#EFE0BC"
-                  fontSize="11.5"
-                  className="astro-glyph"
+            {/* Outer Ring: Person B Planets (Ice Celestial Blue) */}
+            {placedB.map(({ planet: p, trueAngle, displayAngle }) => {
+              const pt = polarToXY(cx, cy, rOuterPlanets, displayAngle);
+              const tickInner = polarToXY(cx, cy, rZodiacInner, trueAngle);
+              const tickMid = polarToXY(cx, cy, rZodiacInner - 7, trueAngle);
+              const isEndpoint = selectedAspect?.planetB.id === p.id;
+              return (
+                <g
+                  key={`B-${p.id}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => selectPlanetAspect('B', p.id)}
                 >
-                  {p.glyph}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Outer Ring: Person B Planets (Celestial Slate Blue) */}
-          {coreB.map((p) => {
-            const pt = polarToXY(cx, cy, rOuterPlanets, lonToAngle(p.longitude));
-            return (
-              <g key={`B-${p.id}`}>
-                <circle cx={pt.x} cy={pt.y} r="10.5" fill="rgba(11,17,31,0.92)" stroke="#89A5BF" strokeWidth="0.95" />
-                <text
-                  x={pt.x}
-                  y={pt.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#B7D2EC"
-                  fontSize="11.5"
-                  className="astro-glyph"
-                >
-                  {p.glyph}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+                  <title>
+                    {synastry.profileB.name} {p.name}（{p.sign.name} {p.formattedDegree}）
+                  </title>
+                  <line
+                    x1={tickInner.x}
+                    y1={tickInner.y}
+                    x2={tickMid.x}
+                    y2={tickMid.y}
+                    stroke={PERSON_B_COLOR}
+                    strokeOpacity={isEndpoint ? 0.95 : 0.45}
+                    strokeWidth={isEndpoint ? 1.4 : 0.75}
+                  />
+                  <line
+                    x1={tickMid.x}
+                    y1={tickMid.y}
+                    x2={pt.x}
+                    y2={pt.y}
+                    stroke={PERSON_B_COLOR}
+                    strokeOpacity={isEndpoint ? 0.7 : 0.24}
+                    strokeWidth="0.6"
+                  />
+                  {isEndpoint && (
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r="15.5"
+                      fill="rgba(127,178,217,0.2)"
+                      stroke={PERSON_B_COLOR}
+                      strokeWidth="1.2"
+                      strokeDasharray="2 2"
+                    />
+                  )}
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r="11"
+                    fill={isEndpoint ? 'rgba(17,31,48,0.96)' : 'rgba(11,17,31,0.94)'}
+                    stroke={PERSON_B_COLOR}
+                    strokeWidth={isEndpoint ? 1.8 : 1}
+                  />
+                  <text
+                    x={pt.x}
+                    y={pt.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="#CBE4F8"
+                    fontSize="12"
+                    className="astro-glyph"
+                  >
+                    {p.glyph}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </ChartViewport>
     );
   };
 
@@ -370,89 +542,97 @@ export function SynastryView({
     if (!synastry) return null;
     const cx = 300;
     const cy = 300;
-    const rOuter = 266;
-    const rZodiacInner = 224;
+    const rOuter = 268;
+    const rZodiacInner = 226;
     const rPlanets = 186;
     const rHub = 144;
     const anchorLon = synastry.composite.ascendantLon ?? 0;
     const lonToAngle = (lon: number) => norm360(180 - (lon - anchorLon));
+    const placedComposite = spreadPlanetAngles(synastry.composite.planets, lonToAngle, 12);
 
     return (
-      <div className="synastry-wheel-stage">
-        <svg viewBox="0 0 600 600" className="western-wheel-svg" role="img" aria-label="組合中點星盤">
-          <circle cx={cx} cy={cy} r={rOuter} fill="rgba(7, 11, 22, 0.94)" stroke="rgba(223,196,141,0.48)" strokeWidth="1.2" />
-          <circle cx={cx} cy={cy} r={rZodiacInner} fill="none" stroke="rgba(223,196,141,0.36)" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={rHub} fill="rgba(6,10,20,0.86)" stroke="rgba(223,196,141,0.3)" strokeWidth="0.9" />
+      <ChartViewport title="組合中點盤縮放視口">
+        <div className="synastry-wheel-stage">
+          <svg viewBox="0 0 600 600" className="western-wheel-svg" role="img" aria-label="組合中點星盤">
+            <circle cx={cx} cy={cy} r={rOuter} fill="rgba(7, 11, 22, 0.94)" stroke="rgba(223,196,141,0.48)" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={rZodiacInner} fill="none" stroke="rgba(223,196,141,0.36)" strokeWidth="1" />
+            <circle cx={cx} cy={cy} r={rHub} fill="rgba(6,10,20,0.88)" stroke="rgba(223,196,141,0.3)" strokeWidth="0.9" />
 
-          {ZODIAC_SIGNS.map((sign) => {
-            const startAng = lonToAngle(sign.index * 30);
-            const midAng = lonToAngle(sign.index * 30 + 15);
-            const p1 = polarToXY(cx, cy, rZodiacInner, startAng);
-            const p2 = polarToXY(cx, cy, rOuter, startAng);
-            const lbl = polarToXY(cx, cy, (rZodiacInner + rOuter) / 2, midAng);
-            return (
-              <g key={sign.id}>
-                <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="rgba(223,196,141,0.22)" strokeWidth="0.7" />
-                <text x={lbl.x} y={lbl.y} textAnchor="middle" dominantBaseline="central" fill="#DFC48D" fontSize="14.5" className="astro-glyph">
-                  {sign.glyph}
-                </text>
-              </g>
-            );
-          })}
+            {ZODIAC_SIGNS.map((sign) => {
+              const startAng = lonToAngle(sign.index * 30);
+              const midAng = lonToAngle(sign.index * 30 + 15);
+              const p1 = polarToXY(cx, cy, rZodiacInner, startAng);
+              const p2 = polarToXY(cx, cy, rOuter, startAng);
+              const lbl = polarToXY(cx, cy, (rZodiacInner + rOuter) / 2, midAng);
+              return (
+                <g key={sign.id}>
+                  <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="rgba(223,196,141,0.22)" strokeWidth="0.7" />
+                  <text x={lbl.x} y={lbl.y} textAnchor="middle" dominantBaseline="central" fill="#DFC48D" fontSize="14.5" className="astro-glyph">
+                    {sign.glyph}
+                  </text>
+                </g>
+              );
+            })}
 
-          {synastry.composite.aspects.slice(0, 16).map((asp) => {
-            const pA = synastry.composite.planets.find((p) => p.id === asp.planetA);
-            const pB = synastry.composite.planets.find((p) => p.id === asp.planetB);
-            if (!pA || !pB) return null;
-            const ptA = polarToXY(cx, cy, rHub, lonToAngle(pA.longitude));
-            const ptB = polarToXY(cx, cy, rHub, lonToAngle(pB.longitude));
-            return (
-              <line
-                key={asp.id}
-                x1={ptA.x}
-                y1={ptA.y}
-                x2={ptB.x}
-                y2={ptB.y}
-                stroke={ASPECT_COLORS[asp.type.id]}
-                strokeOpacity="0.62"
-                strokeWidth="1.05"
-              />
-            );
-          })}
+            {synastry.composite.aspects.slice(0, 16).map((asp) => {
+              const pA = synastry.composite.planets.find((p) => p.id === asp.planetA);
+              const pB = synastry.composite.planets.find((p) => p.id === asp.planetB);
+              if (!pA || !pB) return null;
+              const ptA = polarToXY(cx, cy, rHub, lonToAngle(pA.longitude));
+              const ptB = polarToXY(cx, cy, rHub, lonToAngle(pB.longitude));
+              return (
+                <line
+                  key={asp.id}
+                  x1={ptA.x}
+                  y1={ptA.y}
+                  x2={ptB.x}
+                  y2={ptB.y}
+                  stroke={ASPECT_COLORS[asp.type.id]}
+                  strokeOpacity="0.64"
+                  strokeWidth="1.1"
+                />
+              );
+            })}
 
-          {synastry.composite.planets.map((p: PlanetPosition) => {
-            const pt = polarToXY(cx, cy, rPlanets, lonToAngle(p.longitude));
-            return (
-              <g key={p.id}>
-                <circle cx={pt.x} cy={pt.y} r="11.5" fill="rgba(12,18,34,0.92)" stroke="#DFC48D" strokeWidth="1" />
-                <text x={pt.x} y={pt.y} textAnchor="middle" dominantBaseline="central" fill="#EFE0BC" fontSize="12.5" className="astro-glyph">
-                  {p.glyph}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+            {placedComposite.map(({ planet: p, trueAngle, displayAngle }) => {
+              const pt = polarToXY(cx, cy, rPlanets, displayAngle);
+              const tick = polarToXY(cx, cy, rZodiacInner, trueAngle);
+              return (
+                <g key={p.id}>
+                  <title>
+                    組合盤 {p.name}（{p.sign.name} {p.formattedDegree}）
+                  </title>
+                  <line x1={tick.x} y1={tick.y} x2={pt.x} y2={pt.y} stroke="rgba(223,196,141,0.3)" strokeWidth="0.65" />
+                  <circle cx={pt.x} cy={pt.y} r="11.5" fill="rgba(12,18,34,0.94)" stroke="#DFC48D" strokeWidth="1" />
+                  <text x={pt.x} y={pt.y} textAnchor="middle" dominantBaseline="central" fill="#EFE0BC" fontSize="12.5" className="astro-glyph">
+                    {p.glyph}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </ChartViewport>
     );
   };
 
   return (
     <div className="phase2-stack animate-enter">
-      {/* Header */}
+      {/* Compact Header */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">SYNASTRY & RELATIONSHIP ARCHIVE · 雙星交會與關係時間軸</div>
+          <div className="eyebrow">雙星交會與關係時間軸</div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
             雙星交會合盤探索
           </h1>
-          <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--ink-muted)' }}>
-            從群星名冊任選兩位人物進行合盤，分別保留西洋占星與紫微斗數各自的理論體系，著重呈現關係的多元面向而非單一契合分數。
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--ink-muted)' }}>
+            任選兩位人物展開西洋雙輪比較盤或紫微斗數合盤，著重呈現關係的多元面向，不以單一分數定義兩人。
           </p>
         </div>
 
         {savedSynastries.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>已收藏組合：</span>
+            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>已收藏組合：</span>
             {savedSynastries.map((s) => (
               <button
                 key={s.id}
@@ -471,80 +651,98 @@ export function SynastryView({
         )}
       </div>
 
-      {/* Person A × Person B Selector & Converge Ceremony */}
-      <section className="folio-panel folio-fiducial synastry-picker-bar">
-        <div className="field-group" style={{ flex: '1 1 190px' }}>
-          <label htmlFor="synastry-select-a" className="field-label">
-            <span style={{ color: 'var(--gold-champagne)' }}>● 人物 A（內輪）</span>
-          </label>
-          <select
-            id="synastry-select-a"
-            className="field-select"
-            value={profileAId}
-            onChange={(e) => setProfileAId(e.target.value)}
-          >
-            {profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}（{p.birthDate} {p.birthPlace.name}）
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="field-group" style={{ flex: '1 1 190px' }}>
-          <label htmlFor="synastry-select-b" className="field-label">
-            <span style={{ color: '#89A5BF' }}>● 人物 B（外輪）</span>
-          </label>
-          <select
-            id="synastry-select-b"
-            className="field-select"
-            value={profileBId}
-            onChange={(e) => setProfileBId(e.target.value)}
-          >
-            {profiles.map((p) => (
-              <option key={p.id} value={p.id} disabled={p.id === profileAId}>
-                {p.name}（{p.birthDate} {p.birthPlace.name}）
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="field-group" style={{ flex: '0 0 155px' }}>
-          <label htmlFor="synastry-transit-date" className="field-label">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Calendar size={12} /> 關係行運日期
+      {/* Compact Person A ⇄ Person B Control Strip (gives Bi-Wheel center stage) */}
+      <section className="folio-panel folio-fiducial synastry-compact-bar">
+        <div className="synastry-pair-group">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 175px' }}>
+            <span style={{ color: PERSON_A_COLOR, fontSize: 12.5, whiteSpace: 'nowrap', fontWeight: 500 }}>
+              ● 內輪 A
             </span>
-          </label>
-          <input
-            id="synastry-transit-date"
-            type="date"
-            className="field-input font-mono-num"
-            value={transitDate}
-            onChange={(e) => {
-              if (e.target.value) setTransitDate(e.target.value);
-            }}
-          />
+            <select
+              id="synastry-select-a"
+              aria-label="選擇人物 A"
+              className="field-select synastry-select-a"
+              style={{ padding: '7px 10px', fontSize: 13 }}
+              value={profileAId}
+              onChange={(e) => setProfileAId(e.target.value)}
+            >
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}（{formatZhDate(p.birthDate)}）
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            id="synastry-swap-btn"
+            className="btn btn-ghost btn-sm"
+            onClick={handleSwapPair}
+            title="快速交換人物 A 與人物 B 的內外輪位置"
+            aria-label="交換人物 A 與 B"
+          >
+            <ArrowLeftRight size={15} />
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 175px' }}>
+            <span style={{ color: PERSON_B_COLOR, fontSize: 12.5, whiteSpace: 'nowrap', fontWeight: 500 }}>
+              ● 外輪 B
+            </span>
+            <select
+              id="synastry-select-b"
+              aria-label="選擇人物 B"
+              className="field-select synastry-select-b"
+              style={{ padding: '7px 10px', fontSize: 13 }}
+              value={profileBId}
+              onChange={(e) => setProfileBId(e.target.value)}
+            >
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id} disabled={p.id === profileAId}>
+                  {p.name}（{formatZhDate(p.birthDate)}）
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <label
+            htmlFor="synastry-transit-date"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--ink-muted)' }}
+          >
+            <Calendar size={13} />
+            <span>觀測日</span>
+            <input
+              id="synastry-transit-date"
+              type="date"
+              className="field-input font-mono-num"
+              style={{ width: 142, padding: '6px 8px', fontSize: 12.5 }}
+              value={transitDate}
+              onChange={(e) => {
+                if (e.target.value) setTransitDate(e.target.value);
+              }}
+            />
+          </label>
+
           <button
             type="button"
             id="synastry-converge-btn"
-            className="btn btn-ceremony"
-            style={{ padding: '10px 20px', fontSize: 13.5 }}
+            className="btn btn-ceremony btn-sm"
+            style={{ padding: '8px 16px' }}
             onClick={triggerConverge}
           >
-            <GitCompare size={15} /> 交會
+            <GitCompare size={14} /> 交會
           </button>
-          <button type="button" id="synastry-save-btn" className="btn" onClick={handleSavePair}>
-            <Bookmark size={14} /> {existingSaved ? '已收藏此組合' : '收藏合盤檔案'}
+          <button type="button" id="synastry-save-btn" className="btn btn-sm" onClick={handleSavePair}>
+            <Bookmark size={14} /> {existingSaved ? '已收藏' : '收藏'}
           </button>
         </div>
       </section>
 
       {synastry && (
         <>
-          {/* 7 Relationship Theme Switcher + System Mode */}
+          {/* 8 Relationship Theme Switcher + System Mode */}
           <section className="folio-panel phase2-card">
             <div
               style={{
@@ -560,6 +758,7 @@ export function SynastryView({
                   <button
                     key={t.id}
                     type="button"
+                    id={`synastry-theme-${t.id}`}
                     className={`filter-pill ${activeTheme === t.id ? 'is-on' : ''}`}
                     onClick={() => {
                       setActiveTheme(t.id);
@@ -596,14 +795,14 @@ export function SynastryView({
                 <strong style={{ color: 'var(--gold-bright)' }}>
                   主題焦點：{themeDef.label}（{themeDef.subtitle}）
                 </strong>
-                <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                  不以單一契合度分數定義關係
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                  以多面向結構呈現，不設單一配對分數
                 </span>
               </div>
-              <p style={{ margin: '5px 0 6px', fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+              <p style={{ margin: '5px 0 6px', fontSize: 13, color: 'var(--ink-secondary)' }}>
                 {themeDef.description}
               </p>
-              <p style={{ margin: 0, fontSize: 12.5, fontFamily: 'var(--font-serif-zh)', color: 'var(--gold-champagne)' }}>
+              <p style={{ margin: 0, fontSize: 13, fontFamily: 'var(--font-serif-zh)', color: 'var(--gold-champagne)' }}>
                 思考引導：{themeDef.reflectionPrompt}
               </p>
             </div>
@@ -640,16 +839,16 @@ export function SynastryView({
 
                 {westernSubTab === 'biwheel' && (
                   <>
-                    <div style={{ display: 'flex', gap: 14, fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', fontSize: 12.5, color: 'var(--ink-muted)' }}>
                       <span>
-                        <strong style={{ color: '#DFC48D' }}>● 內輪：</strong>
+                        <strong style={{ color: PERSON_A_COLOR }}>● 內輪：</strong>
                         {synastry.profileA.name}
                       </span>
                       <span>
-                        <strong style={{ color: '#89A5BF' }}>● 外輪：</strong>
+                        <strong style={{ color: PERSON_B_COLOR }}>● 外輪：</strong>
                         {synastry.profileB.name}
                       </span>
-                      <span>點擊連線查看詳解</span>
+                      <span>點擊連線、行星或右側相位列表可雙向連動高亮</span>
                     </div>
                     {renderBiWheel()}
                   </>
@@ -657,8 +856,8 @@ export function SynastryView({
 
                 {westernSubTab === 'composite' && (
                   <>
-                    <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-secondary)', lineHeight: 1.7 }}>
-                      組合中點盤（Composite Chart）將兩人同名行星取真實球面短弧中點，象徵「這段關係本身」像一個獨立生命體般散發出的共同氣質與主題。
+                    <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ink-secondary)', lineHeight: 1.7 }}>
+                      組合中點盤將兩人同名行星取真實球面短弧中點，象徵「這段關係本身」像一個獨立生命體般散發出的共同氣質與主題。
                     </p>
                     {renderCompositeWheel()}
                   </>
@@ -765,21 +964,25 @@ export function SynastryView({
               {/* Right Column: Theme Cross-Aspects Detail & Relationship Transits */}
               <section className="folio-panel phase2-card">
                 <div className="eyebrow">
-                  THEME RESONANCE · 「{themeDef.label}」相關雙人相位（{themeCrossAspects.length}）
+                  「{themeDef.label}」相關雙人相位（{themeCrossAspects.length}）
                 </div>
 
                 {selectedAspect && (
-                  <div className="inspector-synthesis-box">
+                  <div className="inspector-synthesis-box animate-enter">
                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                       <strong style={{ color: 'var(--gold-bright)' }}>
-                        {synastry.profileA.name}的{selectedAspect.planetA.name} {selectedAspect.type.glyph}{' '}
-                        {synastry.profileB.name}的{selectedAspect.planetB.name}（{selectedAspect.type.name}）
+                        <span style={{ color: PERSON_A_COLOR }}>{synastry.profileA.name}的{selectedAspect.planetA.name}</span>{' '}
+                        <span className="astro-glyph" style={{ color: ASPECT_COLORS[selectedAspect.type.id] }}>
+                          {selectedAspect.type.glyph}
+                        </span>{' '}
+                        <span style={{ color: PERSON_B_COLOR }}>{synastry.profileB.name}的{selectedAspect.planetB.name}</span>
+                        （{selectedAspect.type.name}）
                       </strong>
-                      <span className="font-mono-num" style={{ fontSize: 11, color: 'var(--gold-champagne)' }}>
+                      <span className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--gold-champagne)' }}>
                         夾角 {selectedAspect.exactAngle}° · 容許 {selectedAspect.orb}°
                       </span>
                     </div>
-                    <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--ink-secondary)', lineHeight: 1.78 }}>
+                    <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--ink-secondary)', lineHeight: 1.78 }}>
                       {synastry.profileA.name}的「
                       {WESTERN_PLANET_KNOWLEDGE[selectedAspect.planetA.id]?.keywords[0]}」與{' '}
                       {synastry.profileB.name}的「
@@ -790,39 +993,47 @@ export function SynastryView({
                 )}
 
                 <div className="inspector-list" style={{ maxHeight: 340, overflowY: 'auto' }}>
-                  {themeCrossAspects.slice(0, 14).map((asp) => (
-                    <button
-                      key={asp.id}
-                      type="button"
-                      className="inspector-list-item"
-                      style={{
-                        borderColor:
-                          selectedAspect?.id === asp.id ? 'var(--brass-hairline-strong)' : undefined,
-                      }}
-                      onClick={() => setSelectedAspect(asp)}
-                    >
-                      <span>
-                        <span style={{ color: '#DFC48D' }}>{synastry.profileA.name} {asp.planetA.glyph}{asp.planetA.name}</span>{' '}
-                        <span className="astro-glyph" style={{ color: ASPECT_COLORS[asp.type.id], margin: '0 4px' }}>
-                          {asp.type.glyph}
-                        </span>{' '}
-                        <span style={{ color: '#9CB8D4' }}>{synastry.profileB.name} {asp.planetB.glyph}{asp.planetB.name}</span>
-                      </span>
-                      <span className="font-mono-num" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                        {asp.type.name} · {asp.orb.toFixed(1)}°
-                      </span>
-                    </button>
-                  ))}
+                  {themeCrossAspects.slice(0, 16).map((asp) => {
+                    const isHighlighted = selectedAspect?.id === asp.id;
+                    return (
+                      <button
+                        key={asp.id}
+                        type="button"
+                        className={`inspector-list-item ${isHighlighted ? 'is-highlighted' : ''}`}
+                        onClick={() => {
+                          setSelectedAspect(asp);
+                          if (westernSubTab !== 'biwheel') setWesternSubTab('biwheel');
+                        }}
+                      >
+                        <span>
+                          <span style={{ color: PERSON_A_COLOR }}>
+                            {synastry.profileA.name} {asp.planetA.glyph}
+                            {asp.planetA.name}
+                          </span>{' '}
+                          <span className="astro-glyph" style={{ color: ASPECT_COLORS[asp.type.id], margin: '0 4px' }}>
+                            {asp.type.glyph}
+                          </span>{' '}
+                          <span style={{ color: PERSON_B_COLOR }}>
+                            {synastry.profileB.name} {asp.planetB.glyph}
+                            {asp.planetB.name}
+                          </span>
+                        </span>
+                        <span className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                          {asp.type.name} · {asp.orb.toFixed(1)}°
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <hr className="hairline-divider" />
 
                 <div>
                   <div className="eyebrow" style={{ marginBottom: 6 }}>
-                    RELATIONSHIP TRANSITS · {transitDate} 對組合中點盤行運
+                    {formatZhDate(transitDate)} 對組合中點盤行運
                   </div>
                   {synastry.relationshipTransits.length === 0 ? (
-                    <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                    <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
                       此日期對組合盤無緊密外行星行運，關係節奏相對平緩穩定。
                     </span>
                   ) : (
@@ -832,7 +1043,7 @@ export function SynastryView({
                           <span>
                             行運{rt.transitPlanet.name} {rt.type.glyph} 組合盤{rt.compositePlanet.name}（{rt.type.name}）
                           </span>
-                          <span className="font-mono-num" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                          <span className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
                             容許 {rt.orb.toFixed(1)}°
                           </span>
                         </div>
@@ -852,7 +1063,7 @@ export function SynastryView({
               <section className="folio-panel phase2-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <div>
-                    <div className="eyebrow">ZI WEI PALACE COMPARISON · 相關宮位星曜對照</div>
+                    <div className="eyebrow">相關宮位星曜對照</div>
                     <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 17 }}>
                       依「{themeDef.label}」主題比對雙方核心宮位
                     </h2>
@@ -860,8 +1071,8 @@ export function SynastryView({
                   <span className="tag">{synastry.ziweiA.schoolName}</span>
                 </div>
 
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
-                  紫微斗數合盤保留傳統宮位與四化體系，不套用西洋占星相位或單一配對分數，而是觀察雙方在對應生活宮位上的星曜氣質與大限步調。
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
+                  紫微斗數合盤保留傳統宮位與四化體系（{synastry.ziweiA.schoolName}），不套用西洋占星相位或單一配對分數，而是對照雙方在對應生活宮位上的星曜氣質與大限步調。
                 </p>
 
                 <div className="inspector-list">
@@ -876,7 +1087,7 @@ export function SynastryView({
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                           <div>
-                            <div style={{ fontSize: 11, color: 'var(--gold-champagne)' }}>
+                            <div style={{ fontSize: 12, color: PERSON_A_COLOR }}>
                               {synastry.profileA.name}（{pA?.heavenlyStem}
                               {pA?.earthlyBranch}）
                             </div>
@@ -887,7 +1098,7 @@ export function SynastryView({
                             </div>
                           </div>
                           <div>
-                            <div style={{ fontSize: 11, color: '#9CB8D4' }}>
+                            <div style={{ fontSize: 12, color: PERSON_B_COLOR }}>
                               {synastry.profileB.name}（{pB?.heavenlyStem}
                               {pB?.earthlyBranch}）
                             </div>
@@ -907,7 +1118,7 @@ export function SynastryView({
               <section className="folio-panel phase2-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <div>
-                    <div className="eyebrow">MUTUAL FOUR TRANSFORMATIONS · 雙方命宮宮干互飛</div>
+                    <div className="eyebrow">雙方命宮宮干互飛</div>
                     <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 17 }}>
                       四化互飛與流運階段對照
                     </h2>
@@ -916,7 +1127,7 @@ export function SynastryView({
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 12, color: 'var(--gold-champagne)', marginBottom: 6 }}>
+                  <div style={{ fontSize: 12.5, color: PERSON_A_COLOR, marginBottom: 6 }}>
                     {synastry.profileA.name} 命宮宮干 → 飛入 {synastry.profileB.name} 星盤
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -926,7 +1137,7 @@ export function SynastryView({
                           <span className={`mutagen-badge mutagen-${f.mutagen}`}>{f.mutagen}</span>
                           <span>{f.starName}</span>
                         </span>
-                        <span style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+                        <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
                           → {f.targetPalaceInOther}
                         </span>
                       </div>
@@ -935,7 +1146,7 @@ export function SynastryView({
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 12, color: '#9CB8D4', marginBottom: 6 }}>
+                  <div style={{ fontSize: 12.5, color: PERSON_B_COLOR, marginBottom: 6 }}>
                     {synastry.profileB.name} 命宮宮干 → 飛入 {synastry.profileA.name} 星盤
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -945,7 +1156,7 @@ export function SynastryView({
                           <span className={`mutagen-badge mutagen-${f.mutagen}`}>{f.mutagen}</span>
                           <span>{f.starName}</span>
                         </span>
-                        <span style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+                        <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
                           → {f.targetPalaceInOther}
                         </span>
                       </div>
@@ -957,26 +1168,36 @@ export function SynastryView({
 
                 <div className="inspector-tip-box">
                   <div style={{ fontWeight: 600, color: 'var(--gold-champagne)', marginBottom: 6 }}>
-                    {transitDate} 雙方大限與流年階段對照
+                    {formatZhDate(transitDate)} 雙方大限與流年階段對照
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5 }}>
                     <div>
-                      <strong>{synastry.profileA.name}：</strong>
+                      <strong style={{ color: PERSON_A_COLOR }}>{synastry.profileA.name}：</strong>
                       大限 {synastry.ziweiA.horoscope.decadal.heavenlyStem}
                       {synastry.ziweiA.horoscope.decadal.earthlyBranch}（
-                      {synastry.ziweiA.palaces[synastry.ziweiA.horoscope.decadal.palaceIndex]?.name}宮） · 流年{' '}
-                      {synastry.ziweiA.horoscope.yearly.heavenlyStem}
+                      {formatPalaceTitle(
+                        synastry.ziweiA.palaces[synastry.ziweiA.horoscope.decadal.palaceIndex]?.name ?? ''
+                      )}
+                      ） · 流年 {synastry.ziweiA.horoscope.yearly.heavenlyStem}
                       {synastry.ziweiA.horoscope.yearly.earthlyBranch}（
-                      {synastry.ziweiA.palaces[synastry.ziweiA.horoscope.yearly.palaceIndex]?.name}宮）
+                      {formatPalaceTitle(
+                        synastry.ziweiA.palaces[synastry.ziweiA.horoscope.yearly.palaceIndex]?.name ?? ''
+                      )}
+                      ）
                     </div>
                     <div>
-                      <strong>{synastry.profileB.name}：</strong>
+                      <strong style={{ color: PERSON_B_COLOR }}>{synastry.profileB.name}：</strong>
                       大限 {synastry.ziweiB.horoscope.decadal.heavenlyStem}
                       {synastry.ziweiB.horoscope.decadal.earthlyBranch}（
-                      {synastry.ziweiB.palaces[synastry.ziweiB.horoscope.decadal.palaceIndex]?.name}宮） · 流年{' '}
-                      {synastry.ziweiB.horoscope.yearly.heavenlyStem}
+                      {formatPalaceTitle(
+                        synastry.ziweiB.palaces[synastry.ziweiB.horoscope.decadal.palaceIndex]?.name ?? ''
+                      )}
+                      ） · 流年 {synastry.ziweiB.horoscope.yearly.heavenlyStem}
                       {synastry.ziweiB.horoscope.yearly.earthlyBranch}（
-                      {synastry.ziweiB.palaces[synastry.ziweiB.horoscope.yearly.palaceIndex]?.name}宮）
+                      {formatPalaceTitle(
+                        synastry.ziweiB.palaces[synastry.ziweiB.horoscope.yearly.palaceIndex]?.name ?? ''
+                      )}
+                      ）
                     </div>
                   </div>
                 </div>
@@ -990,7 +1211,7 @@ export function SynastryView({
           <section className="folio-panel folio-fiducial phase2-card" aria-label="關係時間軸">
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <div>
-                <div className="eyebrow">RELATIONSHIP TIMELINE · 雙人關係檔案與共同紀事</div>
+                <div className="eyebrow">雙人關係檔案與共同紀事</div>
                 <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 18 }}>
                   {synastry.profileA.name} × {synastry.profileB.name} 的關係時間軸
                 </h2>
@@ -1007,6 +1228,7 @@ export function SynastryView({
             </div>
 
             <form
+              className="synastry-event-form"
               onSubmit={handleAddRelationshipEvent}
               style={{ display: 'grid', gridTemplateColumns: '150px 1fr 1fr auto', gap: 10, alignItems: 'end' }}
             >
@@ -1056,11 +1278,11 @@ export function SynastryView({
                   >
                     <div>
                       <strong className="font-mono-num" style={{ color: 'var(--gold-bright)', marginRight: 10 }}>
-                        {ev.date}
+                        {formatZhDate(ev.date)}
                       </strong>
                       <strong>{ev.title}</strong>
                       {ev.notes && (
-                        <span style={{ color: 'var(--ink-muted)', marginLeft: 8, fontSize: 12 }}>
+                        <span style={{ color: 'var(--ink-muted)', marginLeft: 8, fontSize: 12.5 }}>
                           — {ev.notes}
                         </span>
                       )}

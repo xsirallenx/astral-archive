@@ -183,7 +183,7 @@ export function CodexView({ profile, settings }: CodexViewProps) {
   return (
     <div className="phase2-stack animate-enter">
       <div>
-        <div className="eyebrow">CELESTIAL CODEX · 星曜圖鑑與典藏知識館</div>
+        <div className="eyebrow">星曜圖鑑與典藏知識館</div>
         <h1 className="workspace-h1" style={{ marginTop: 4 }}>
           星曜圖鑑
         </h1>

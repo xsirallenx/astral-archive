@@ -25,11 +25,11 @@
   --gold-wash: rgba(223, 196, 141, 0.08);
   --gold-wash-strong: rgba(223, 196, 141, 0.16);
 
-  /* Warm Archival Text Hierarchy */
-  --ink-ivory: #f2ece0;
-  --ink-secondary: #c9c1b2;
-  --ink-muted: #8f897e;
-  --ink-subtle: #66635e;
+  /* Warm Archival Text Hierarchy (enhanced WCAG contrast) */
+  --ink-ivory: #f5efe3;
+  --ink-secondary: #dad2c2;
+  --ink-muted: #b3ab9c;
+  --ink-subtle: #8b8579;
 
   /* Muted Celestial Element & Semantic Tones (low-saturation, never neon) */
   --elem-fire: #c87b67;

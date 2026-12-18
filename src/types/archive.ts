@@ -52,7 +52,7 @@ export interface CalculationSettings {
   western: WesternSettings;
 }
 
-export type ReadingDensity = 'simple' | 'complete' | 'explore';
+export type ReadingDensity = 'overview' | 'pro' | 'immersive';
 export type ChartViewMode = 'ziwei' | 'western' | 'split';
 
 export type ActiveRoom =

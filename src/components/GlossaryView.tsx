@@ -239,7 +239,7 @@ export function GlossaryView({
   return (
     <div className="page-container animate-enter">
       <div>
-        <div className="eyebrow">ASTRAL PRIMER · 星象小學堂與名詞解釋</div>
+        <div className="eyebrow">星象小學堂與名詞解釋</div>
         <h1 className="workspace-h1" style={{ marginTop: 4 }}>
           星象小學堂 · 觀盤名詞指南
         </h1>

@@ -128,7 +128,7 @@ export function TimelineView({
       {/* Header */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">LIFE CORRIDOR · 人生長廊與星辰紀事軸</div>
+          <div className="eyebrow">人生長廊與星辰紀事軸</div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
             {profile.name} 的人生長廊
           </h1>
@@ -266,7 +266,7 @@ export function TimelineView({
       {/* Selected Year Dual Lens Inspection */}
       <div className="phase2-grid-2">
         <section className="folio-panel phase2-card">
-          <div className="eyebrow">EASTERN LENS · {selectedYear} 年紫微階段主題</div>
+          <div className="eyebrow">{selectedYear} 年紫微階段主題</div>
           <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 17, color: 'var(--gold-bright)' }}>
             {activeDecadal?.palaceName}大限 × {yearlyPalace?.name}流年
           </h2>
@@ -298,7 +298,7 @@ export function TimelineView({
         </section>
 
         <section className="folio-panel phase2-card">
-          <div className="eyebrow">WESTERN LENS · {inspectDateStr} 行運與生命週期</div>
+          <div className="eyebrow">{inspectDateStr} 行運與生命週期</div>
           <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 17, color: 'var(--gold-bright)' }}>
             當期外行星行運與週期對照
           </h2>
@@ -339,7 +339,7 @@ export function TimelineView({
       {/* Life Events Archive CRUD */}
       <section className="folio-panel folio-fiducial phase2-card" aria-label="人生事件紀錄">
         <div>
-          <div className="eyebrow">LIFE CHRONICLE · 私人人生事件典藏</div>
+          <div className="eyebrow">私人人生事件典藏</div>
           <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 18 }}>
             將重要記憶寫進星辰索引
           </h2>

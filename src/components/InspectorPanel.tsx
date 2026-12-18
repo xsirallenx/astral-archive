@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, PanelRightClose, Sparkles } from 'lucide-react';
 import {
   ASPECT_KNOWLEDGE,
   WESTERN_HOUSE_KNOWLEDGE,
@@ -17,7 +17,7 @@ import type {
   PlanetPosition,
   ZodiacSignInfo,
 } from '../engines/western';
-import type { ZiWeiPalaceData, ZiWeiStarData } from '../engines/ziwei';
+import { formatPalaceTitle, type ZiWeiPalaceData, type ZiWeiStarData } from '../engines/ziwei';
 import { TermHint } from './TermHint';
 
 export type InspectionTarget =
@@ -31,10 +31,12 @@ export type InspectionTarget =
 
 interface InspectorPanelProps {
   target: InspectionTarget | null;
+  onSelectZiWeiPalace?: (palace: ZiWeiPalaceData) => void;
   onSelectZiWeiStar?: (star: ZiWeiStarData, palace: ZiWeiPalaceData) => void;
   onSelectWesternAspect?: (aspect: ChartAspect) => void;
   onSelectWesternPlanet?: (planet: PlanetPosition) => void;
   onOpenGlossaryTerm: (termId: string) => void;
+  onCollapse?: () => void;
 }
 
 function ReflectionBlock({ entry }: { entry: SymbolicEntry }) {
@@ -42,7 +44,7 @@ function ReflectionBlock({ entry }: { entry: SymbolicEntry }) {
 
   return (
     <div className="inspector-reflection">
-      <div className="inspector-reflection-label">SELF-INQUIRY · 延伸自我觀察</div>
+      <div className="inspector-reflection-label">延伸自我觀察</div>
       <p className="inspector-reflection-intro">{entry.reflectionIntro}</p>
       <p style={{ fontWeight: 500 }}>{entry.reflection}</p>
 
@@ -95,15 +97,33 @@ function NarrativeSections({ entry }: { entry: SymbolicEntry }) {
 
 export function InspectorPanel({
   target,
+  onSelectZiWeiPalace,
   onSelectZiWeiStar,
   onSelectWesternAspect,
   onSelectWesternPlanet,
   onOpenGlossaryTerm,
+  onCollapse,
 }: InspectorPanelProps) {
+  const collapseBtn = onCollapse ? (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm"
+      style={{ padding: '3px 7px' }}
+      onClick={onCollapse}
+      title="收合詳細解讀面板"
+      aria-label="收合詳細解讀面板"
+    >
+      <PanelRightClose size={14} />
+    </button>
+  ) : null;
+
   if (!target) {
     return (
       <aside className="folio-panel folio-fiducial inspector-panel" aria-label="探索手札">
-        <div className="eyebrow">ARCHIVAL NOTES · 探索手札</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className="eyebrow">觀測手札</span>
+          {collapseBtn}
+        </div>
         <h3 className="inspector-title">點選星盤中的任意座標</h3>
         <p className="inspector-subtitle">讓命盤本身成為可對話的觀測儀器</p>
         <hr className="hairline-divider" />
@@ -128,7 +148,7 @@ export function InspectorPanel({
   if (target.kind === 'ziwei-palace') {
     const { palace, sanFangPalaces } = target;
     const entry = ZIWEI_PALACE_KNOWLEDGE[palace.name] ?? {
-      title: `${palace.name}宮`,
+      title: formatPalaceTitle(palace.name),
       subtitle: '紫微十二宮位',
       keywords: ['本命宮位', '三方四正'],
       summary: '此宮位與正對宮位及三合宮位共同構成生命結構的互動網絡，描繪此生活面向的長期氣氛與處世慣性。',
@@ -148,11 +168,14 @@ export function InspectorPanel({
     return (
       <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="宮位解讀">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <span className="eyebrow">ZI WEI PALACE · 紫微宮位</span>
-          <span className="tag font-mono-num">
-            {palace.heavenlyStem}
-            {palace.earthlyBranch} · 大限 {palace.decadalRange[0]}–{palace.decadalRange[1]}歲
-          </span>
+          <span className="eyebrow">紫微宮位解讀</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="tag font-mono-num">
+              {palace.heavenlyStem}
+              {palace.earthlyBranch} · 大限 {palace.decadalRange[0]}–{palace.decadalRange[1]}歲
+            </span>
+            {collapseBtn}
+          </div>
         </div>
 
         <div>
@@ -180,7 +203,6 @@ export function InspectorPanel({
 
         <hr className="hairline-divider" />
 
-        {/* Dynamic Contextual Synthesis for THIS specific palace */}
         <div className="inspector-synthesis-box">
           <strong style={{ color: 'var(--gold-bright)' }}>你的本宮配置速讀：</strong>
           {majorNames.length > 0 ? (
@@ -199,7 +221,7 @@ export function InspectorPanel({
             <>
               你的{entry.title}位於「{palace.heavenlyStem}
               {palace.earthlyBranch}」，屬於無十四主星的<strong>空宮</strong>——這不代表此領域缺乏運氣，而是代表可塑性與彈性更高，容易隨環境與階段調整；實務上可借正對面
-              {oppositePalace ? `「${oppositePalace.name}宮」` : '對宮'}的星曜作為底色參照。
+              {oppositePalace ? `「${formatPalaceTitle(oppositePalace.name)}」` : '對宮'}的星曜作為底色參照。
             </>
           )}
         </div>
@@ -237,7 +259,7 @@ export function InspectorPanel({
                       <span className={`mutagen-badge mutagen-${star.mutagen}`}>{star.mutagen}</span>
                     )}
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>閱讀詳解 →</span>
+                  <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>閱讀詳解 →</span>
                 </button>
               ))}
               {palace.minorStars.slice(0, 4).map((star) => (
@@ -258,24 +280,29 @@ export function InspectorPanel({
                       <span className={`mutagen-badge mutagen-${star.mutagen}`}>{star.mutagen}</span>
                     )}
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>查看說明 →</span>
+                  <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>查看說明 →</span>
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* San Fang Si Zheng summary with glossary hint */}
+        {/* Clickable San Fang Si Zheng chips for bidirectional highlight */}
         <div className="inspector-section">
           <div className="inspector-section-heading">
-            <span>三方四正連動宮位</span>
+            <span>三方四正連動宮位（點擊可切換高亮）</span>
             <TermHint termId="sanfang" label="什麼是三方四正" onOpenTerm={onOpenGlossaryTerm} compact />
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {sanFangPalaces.map((p, i) => (
-              <span key={p.index} className="tag">
+              <button
+                key={p.index}
+                type="button"
+                className={`filter-pill ${i === 0 ? 'is-on' : ''}`}
+                onClick={() => onSelectZiWeiPalace?.(p)}
+              >
                 {i === 0 ? '本宮' : i === 1 ? '對宮' : '三合'}：{p.name}（{p.earthlyBranch}）
-              </span>
+              </button>
             ))}
           </div>
         </div>
@@ -348,10 +375,13 @@ export function InspectorPanel({
     return (
       <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="星曜解讀">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <span className="eyebrow">ZI WEI STAR · 紫微星曜</span>
-          <span className="tag">
-            落於 {palace.name}宮（{palace.earthlyBranch}）
-          </span>
+          <span className="eyebrow">紫微星曜解讀</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="tag">
+              落於 {formatPalaceTitle(palace.name)}（{palace.earthlyBranch}）
+            </span>
+            {collapseBtn}
+          </div>
         </div>
 
         <div>
@@ -439,8 +469,11 @@ export function InspectorPanel({
     return (
       <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="四化解讀">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <span className="eyebrow">FOUR TRANSFORMATIONS · 生年四化</span>
-          <TermHint termId="sihua" label="四化原理" onOpenTerm={onOpenGlossaryTerm} compact />
+          <span className="eyebrow">生年四化解讀</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <TermHint termId="sihua" label="四化原理" onOpenTerm={onOpenGlossaryTerm} compact />
+            {collapseBtn}
+          </div>
         </div>
         <div>
           <h3 className="inspector-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -450,7 +483,7 @@ export function InspectorPanel({
             </span>
           </h3>
           <p className="inspector-subtitle">
-            落於 {target.palace.name}宮（{target.palace.heavenlyStem}
+            落於 {formatPalaceTitle(target.palace.name)}（{target.palace.heavenlyStem}
             {target.palace.earthlyBranch}）
           </p>
         </div>
@@ -465,7 +498,7 @@ export function InspectorPanel({
 
         <div className="inspector-synthesis-box">
           <strong style={{ color: 'var(--gold-bright)' }}>你的生年{entry.title}焦點：</strong>
-          此生年{entry.title}透過「{target.starName}」落於<strong>{target.palace.name}宮</strong>（
+          此生年{entry.title}透過「{target.starName}」落於<strong>{formatPalaceTitle(target.palace.name)}</strong>（
           {palaceEntry?.keywords.slice(0, 2).join('、') ?? target.palace.name}），意味著你在這個生活領域特別容易感受到「
           {entry.keywords.slice(0, 2).join('與')}」的長期主題。
         </div>
@@ -497,12 +530,15 @@ export function InspectorPanel({
           }}
         >
           <span className="eyebrow" style={{ whiteSpace: 'nowrap' }}>
-            NATAL PLANET · 本命行星
+            本命行星解讀
           </span>
-          <span className="tag font-mono-num" style={{ whiteSpace: 'nowrap' }}>
-            {planet.sign.glyph} {planet.sign.name} {planet.formattedDegree}
-            {planet.retrograde ? ' ℞' : ''}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="tag font-mono-num" style={{ whiteSpace: 'nowrap' }}>
+              {planet.sign.glyph} {planet.sign.name} {planet.formattedDegree}
+              {planet.retrograde ? ' ℞' : ''}
+            </span>
+            {collapseBtn}
+          </div>
         </div>
 
         <div>
@@ -610,10 +646,13 @@ export function InspectorPanel({
     return (
       <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="宮位解讀">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <span className="eyebrow">ASTROLOGICAL HOUSE · 後天宮位</span>
-          <span className="tag font-mono-num">
-            宮頭 {house.sign.glyph} {house.sign.name} {house.formattedDegree}
-          </span>
+          <span className="eyebrow">後天宮位解讀</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="tag font-mono-num">
+              宮頭 {house.sign.glyph} {house.sign.name} {house.formattedDegree}
+            </span>
+            {collapseBtn}
+          </div>
         </div>
         <div>
           <h3 className="inspector-title">{entry.title}</h3>
@@ -685,17 +724,20 @@ export function InspectorPanel({
     return (
       <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="相位解讀">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <span className="eyebrow">PLANETARY ASPECT · 行星相位</span>
-          <span className="tag font-mono-num">
-            夾角 {aspect.exactAngle.toFixed(1)}° · 容許 {aspect.orb.toFixed(1)}°
-          </span>
+          <span className="eyebrow">行星相位解讀</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="tag font-mono-num">
+              夾角 {aspect.exactAngle.toFixed(1)}° · 容許 {aspect.orb.toFixed(1)}°
+            </span>
+            {collapseBtn}
+          </div>
         </div>
         <div>
           <h3 className="inspector-title">
             {aspect.planetAName} <span className="astro-glyph">{aspect.type.glyph}</span> {aspect.planetBName}
           </h3>
           <p className="inspector-subtitle">
-            {entry.title} · {aspect.applying ? '入相位 (Applying)' : '出相位 (Separating)'}
+            {entry.title} · {aspect.applying ? '入相位（正在靠攏）' : '出相位（漸行沉澱）'}
           </p>
         </div>
         <div className="inspector-keywords">
@@ -733,14 +775,17 @@ export function InspectorPanel({
   return (
     <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="星座解讀">
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-        <span className="eyebrow">ZODIAC ARCHETYPE · 黃道星座</span>
-        <span className="tag">
-          {sign.elementName}象 · {sign.modalityName}模式
-        </span>
+        <span className="eyebrow">黃道星座解讀</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span className="tag">
+            {sign.elementName}象 · {sign.modalityName}模式
+          </span>
+          {collapseBtn}
+        </div>
       </div>
       <div>
         <h3 className="inspector-title">
-          <span className="astro-glyph">{sign.glyph}</span> {sign.name} · {sign.latin}
+          <span className="astro-glyph">{sign.glyph}</span> {sign.name}
         </h3>
         <p className="inspector-subtitle">
           回歸黃道第 {sign.index + 1} 星座區間（{sign.index * 30}°–{(sign.index + 1) * 30}°）

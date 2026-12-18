@@ -283,7 +283,7 @@ export function RosterView({
       {/* Header */}
       <div className="workspace-header" style={{ marginBottom: 0 }}>
         <div>
-          <div className="eyebrow">STAR ARCHIVE & CONSTELLATION · 群星名冊與關係星系</div>
+          <div className="eyebrow">群星名冊與關係星系</div>
           <h1 className="workspace-h1" style={{ marginTop: 4 }}>
             群星名冊（{profiles.length} 位星籍人物）
           </h1>
@@ -570,7 +570,7 @@ export function RosterView({
             }}
           >
             <div>
-              <div className="eyebrow">CONSTELLATION VIEW · 互動式群星關係網</div>
+              <div className="eyebrow">互動式群星關係網</div>
               <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ink-muted)' }}>
                 「自由排列」下可直接拖曳星辰調整星系位置；點選任意兩顆星辰即可建立自訂意義連線，或直接進入雙星交會合盤。星辰距離與連線意義完全由你自行定義。
               </p>
@@ -831,7 +831,7 @@ export function RosterView({
           >
             <div className="glossary-drawer-header">
               <div>
-                <div className="eyebrow">EDIT STAR PROFILE</div>
+                <div className="eyebrow">編輯星籍資料</div>
                 <h2 className="font-serif-zh" style={{ margin: '4px 0 0', fontSize: 18 }}>
                   編輯「{editingProfile.name}」檔案
                 </h2>
