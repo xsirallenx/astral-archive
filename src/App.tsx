@@ -1239,27 +1239,6 @@ export function App() {
                 ))}
               </div>
             </div>
-
-            <div className="sidebar-footer-note" style={{ marginTop: 'auto', paddingTop: 12 }}>
-              <div
-                style={{
-                  padding: '10px 11px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--brass-hairline)',
-                  background: 'rgba(11, 17, 31, 0.55)',
-                  fontSize: 11.5,
-                  color: 'var(--ink-muted)',
-                  lineHeight: 1.65,
-                }}
-              >
-                <div style={{ color: 'var(--gold-champagne)', marginBottom: 3 }}>
-                  {cloudUser ? '雲端加密同步啟用中' : '零 AI 額度純運算模式'}
-                </div>
-                {cloudUser
-                  ? '私人星籍受帳號 RLS 隔離保護，跨裝置自動同步。'
-                  : '所有星盤由本機星曆與曆法即時解算，免登入即可完整使用。'}
-              </div>
-            </div>
           </nav>
 
           {/* Main Workspace Area */}
