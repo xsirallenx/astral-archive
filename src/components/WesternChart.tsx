@@ -31,6 +31,9 @@ interface WesternChartProps {
   onOpenGlossaryTerm: (termId: string) => void;
   isImmersive?: boolean;
   onToggleImmersive?: () => void;
+  /** Stage 3: Live / observed sky planets from the shared Global Time Console */
+  transitPlanets?: PlanetPosition[];
+  observationLabel?: string;
 }
 
 const ELEMENT_COLORS: Record<ZodiacElement, string> = {
@@ -103,6 +106,8 @@ export function WesternChart({
   onOpenGlossaryTerm,
   isImmersive = false,
   onToggleImmersive,
+  transitPlanets,
+  observationLabel,
 }: WesternChartProps) {
   const [enabledAspects, setEnabledAspects] = useState<Record<AspectTypeId, boolean>>({
     conjunction: true,
@@ -114,6 +119,7 @@ export function WesternChart({
   const [showAspectLines, setShowAspectLines] = useState(true);
   const [showDegreeLabels, setShowDegreeLabels] = useState(true);
   const [showOuter, setShowOuter] = useState(true);
+  const [showTransits, setShowTransits] = useState(true);
 
   const cx = 300;
   const cy = 300;
@@ -199,6 +205,34 @@ export function WesternChart({
   const sun = chart.planets.find((p) => p.id === 'sun');
   const moon = chart.planets.find((p) => p.id === 'moon');
 
+  const hasTransits = Boolean(transitPlanets && transitPlanets.length > 0);
+  const renderTransits = hasTransits && showTransits;
+
+  const placedTransits = useMemo(() => {
+    if (!renderTransits || !transitPlanets) return [];
+    const list = transitPlanets
+      .filter((p) => p.id !== 'northNode')
+      .map((p) => ({ planet: p, trueLon: p.longitude, displayLon: p.longitude }))
+      .sort((a, b) => a.trueLon - b.trueLon);
+    const minGap = 9.5;
+    for (let pass = 0; pass < 8; pass++) {
+      for (let i = 0; i < list.length; i++) {
+        const curr = list[i];
+        const next = list[(i + 1) % list.length];
+        const diff =
+          i === list.length - 1
+            ? next.displayLon + 360 - curr.displayLon
+            : next.displayLon - curr.displayLon;
+        if (diff < minGap) {
+          const shift = (minGap - diff) / 2 + 0.1;
+          curr.displayLon = norm360(curr.displayLon - shift);
+          next.displayLon = norm360(next.displayLon + shift);
+        }
+      }
+    }
+    return list;
+  }, [renderTransits, transitPlanets]);
+
   const viewportControls = (
     <>
       <button
@@ -210,6 +244,17 @@ export function WesternChart({
         {showAspectLines ? <Eye size={13} /> : <EyeOff size={13} />}
         {showAspectLines ? '相位線已開' : '相位線已關'}
       </button>
+      {hasTransits && (
+        <button
+          type="button"
+          id="western-toggle-transits"
+          className={`btn btn-sm ${showTransits ? 'btn-ghost is-toggled' : ''}`}
+          onClick={() => setShowTransits((v) => !v)}
+          title="開關外圈行運星體（隨全站天文鐘同步更新）"
+        >
+          {showTransits ? '● 行運外環已開' : '○ 顯示行運外環'}
+        </button>
+      )}
       {density !== 'overview' && (
         <>
           <button
@@ -242,6 +287,11 @@ export function WesternChart({
             <span className="tag">
               ☉ {sun.sign.name} · ☽ {moon?.sign.name}
               {chart.ascendant ? ` · ASC ${chart.ascendant.sign.name}` : ''}
+            </span>
+          )}
+          {renderTransits && observationLabel && (
+            <span className="tag tag-muted font-mono-num" style={{ color: '#9CC7E8' }}>
+              ● 外環行運：{observationLabel}
             </span>
           )}
         </div>
@@ -294,7 +344,7 @@ export function WesternChart({
       >
         <div className="western-wheel-wrap">
           <svg
-            viewBox="0 0 600 600"
+            viewBox={renderTransits ? '-28 -28 656 656' : '0 0 600 600'}
             className="western-wheel-svg"
             role="img"
             aria-label="西洋占星圓形本命星盤"
@@ -615,6 +665,73 @@ export function WesternChart({
                 </g>
               );
             })}
+
+            {/* Optional Live Transit Outer Ring (driven by Global Observation Time Console) */}
+            {renderTransits && (
+              <g className="western-transit-ring" aria-label="外環行運行星">
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={304}
+                  fill="none"
+                  stroke="rgba(127, 178, 217, 0.28)"
+                  strokeWidth="0.9"
+                  strokeDasharray="3 3"
+                />
+                {placedTransits.map(({ planet: tp, trueLon, displayLon }) => {
+                  const trueAng = lonToSvgAngle(trueLon);
+                  const dispAng = lonToSvgAngle(displayLon);
+                  const tickIn = polarToXY(cx, cy, rOuter + 2, trueAng);
+                  const tickOut = polarToXY(cx, cy, rOuter + 9, trueAng);
+                  const pos = polarToXY(cx, cy, 300, dispAng);
+                  return (
+                    <g key={`tr-${tp.id}`}>
+                      <title>
+                        行運{tp.name}：{tp.sign.name} {tp.formattedDegree}
+                        {tp.retrograde ? ' ℞' : ''}
+                      </title>
+                      <line
+                        x1={tickIn.x}
+                        y1={tickIn.y}
+                        x2={tickOut.x}
+                        y2={tickOut.y}
+                        stroke="#7FB2D9"
+                        strokeOpacity="0.65"
+                        strokeWidth="0.9"
+                      />
+                      <line
+                        x1={tickOut.x}
+                        y1={tickOut.y}
+                        x2={pos.x}
+                        y2={pos.y}
+                        stroke="#7FB2D9"
+                        strokeOpacity="0.28"
+                        strokeWidth="0.65"
+                      />
+                      <circle
+                        cx={pos.x}
+                        cy={pos.y}
+                        r="10.5"
+                        fill="rgba(9, 17, 32, 0.94)"
+                        stroke={tp.retrograde ? '#d88b82' : '#7FB2D9'}
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={pos.x}
+                        y={pos.y}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fill={tp.retrograde ? '#f0b6ae' : '#CBE4F8'}
+                        fontSize="11.5"
+                        className="astro-glyph"
+                      >
+                        {tp.glyph}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
 
             <circle cx={cx} cy={cy} r="2.2" fill="rgba(223, 196, 141, 0.45)" />
           </svg>

@@ -20,6 +20,8 @@ export interface BirthProfile {
   avatarTint: string;
   relationTag?: string;
   customGroup?: string;
+  /** Stage 3: Multiple star cluster memberships (e.g. ['家人', '樂團夥伴']) */
+  groups?: string[];
   isFavorite?: boolean;
   notes?: string;
   createdAt: string;
@@ -68,7 +70,7 @@ export type ActiveRoom =
   | 'settings';
 
 // =========================================================================
-// Phase 2 Persistent Entities
+// Phase 2 & Stage 3 Persistent Entities
 // =========================================================================
 
 export type JournalAlignment = 'aligned' | 'partial' | 'not-aligned' | 'unsure';
@@ -85,10 +87,20 @@ export interface JournalEntry {
 }
 
 export type LifeEventCategory =
+  | '求學'
+  | '畢業'
+  | '工作'
+  | '轉職'
+  | '入伍'
+  | '旅行'
+  | '搬家'
+  | '認識重要的人'
+  | '感情關係變化'
+  | '其他自訂事件'
+  // Legacy Phase 2 values preserved for full backward compatibility
   | '學業'
   | '職涯'
   | '關係'
-  | '旅行'
   | '創作'
   | '轉折'
   | '生活';
@@ -102,6 +114,10 @@ export interface LifeEvent {
   mood?: string;
   decision?: string;
   notes?: string;
+  /** Stage 3: Related people from the Star Archive */
+  relatedProfileIds?: string[];
+  /** Stage 3: Separate personal observation note (never mixed with deterministic transits) */
+  observationNote?: string;
   createdAt: string;
 }
 
@@ -129,12 +145,17 @@ export interface ConstellationLink {
   fromProfileId: string;
   toProfileId: string;
   meaning: string;
+  /** Stage 3: User-chosen link color and category */
+  color?: string;
+  category?: string;
 }
 
 export interface ConstellationState {
   /** Normalized 0..100 coordinates in the starfield canvas per profileId */
   positions: Record<string, { x: number; y: number }>;
   links: ConstellationLink[];
+  /** Stage 3: User-created custom star cluster names */
+  customGroups?: string[];
 }
 
 export interface ArchiveExportPayload {

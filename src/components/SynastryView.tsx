@@ -30,6 +30,7 @@ import type {
 } from '../types/archive';
 import { formatZhDate } from '../utils/formatters';
 import { ChartViewport } from './ChartViewport';
+import { dateToIsoDate } from './ObservatoryTimeConsole';
 import { TermHint } from './TermHint';
 
 interface SynastryViewProps {
@@ -43,6 +44,8 @@ interface SynastryViewProps {
   onAddProfilesBatch: (items: BirthProfile[]) => void;
   onOpenNewProfileCeremony: () => void;
   onOpenGlossaryTerm: (termId: string) => void;
+  observationDate?: Date;
+  onChangeObservationDate?: (next: Date) => void;
 }
 
 const ASPECT_COLORS: Record<AspectTypeId, string> = {
@@ -111,6 +114,8 @@ export function SynastryView({
   onAddProfilesBatch,
   onOpenNewProfileCeremony,
   onOpenGlossaryTerm,
+  observationDate,
+  onChangeObservationDate,
 }: SynastryViewProps) {
   const [profileAId, setProfileAId] = useState<string>(
     () => initialProfileAId ?? profiles[0]?.id ?? ''
@@ -125,7 +130,19 @@ export function SynastryView({
   const [systemTab, setSystemTab] = useState<'western' | 'ziwei'>('western');
   const [westernSubTab, setWesternSubTab] = useState<'biwheel' | 'composite' | 'overlays' | 'matrix'>('biwheel');
   const [activeTheme, setActiveTheme] = useState<RelationshipThemeId>('emotion');
-  const [transitDate, setTransitDate] = useState<string>(() => todayStr());
+  const [localTransitDate, setLocalTransitDate] = useState<string>(() => todayStr());
+  const transitDate = observationDate ? dateToIsoDate(observationDate) : localTransitDate;
+  const setTransitDate = (nextIso: string) => {
+    setLocalTransitDate(nextIso);
+    if (onChangeObservationDate) {
+      const [y, m, d] = nextIso.split('-').map(Number);
+      if (y && m && d) {
+        const base = observationDate ? new Date(observationDate.getTime()) : new Date();
+        base.setFullYear(y, m - 1, d);
+        onChangeObservationDate(base);
+      }
+    }
+  };
   const [converging, setConverging] = useState(false);
   const [selectedAspect, setSelectedAspect] = useState<SynastryCrossAspect | null>(null);
 

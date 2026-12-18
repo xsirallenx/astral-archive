@@ -13,12 +13,14 @@ import {
   Menu,
   Minimize2,
   Moon,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightOpen,
+  Pause,
+  Play,
   Plus,
-  Settings,
+  RotateCcw,
+  Sparkles,
   Sun,
   Users,
   X,
@@ -26,12 +28,20 @@ import {
 import { ArmillarySphere } from './components/ArmillarySphere';
 import { CloudAccountModal, MigrationModal, type SyncStatus } from './components/CloudAccountModal';
 import { InspectorPanel, type InspectionTarget } from './components/InspectorPanel';
+import {
+  ObservatoryTimeConsole,
+  dateToIsoDate,
+  dateToTimeStr,
+  shiftObservationDate,
+  type TimePlaySpeed,
+} from './components/ObservatoryTimeConsole';
 import { OnboardingCeremony } from './components/OnboardingCeremony';
 import { StarfieldCanvas } from './components/StarfieldCanvas';
 import { WesternChart } from './components/WesternChart';
 import { ZiWeiChart } from './components/ZiWeiChart';
 import { formatCoordinates } from './engines/timezone';
-import { formatZhDateTime } from './utils/formatters';
+import { computeSkyPlanetsAtDate } from './engines/transits';
+import { formatZhDate, formatZhDateTime } from './utils/formatters';
 import {
   computeCurrentSky,
   computeWesternChart,
@@ -171,9 +181,45 @@ export function App() {
   const [lastNonImmersiveDensity, setLastNonImmersiveDensity] = useState<'overview' | 'pro'>('pro');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
-  const [horoscopeYear, setHoroscopeYear] = useState<number>(() => new Date().getFullYear());
+
+  // Stage 3: Global Shared Observation Time Console state
+  const [observationDate, setObservationDate] = useState<Date>(() => new Date());
+  const [realNow, setRealNow] = useState<Date>(() => new Date());
+  const [isPlayingTime, setIsPlayingTime] = useState(false);
+  const [playSpeed, setPlaySpeed] = useState<TimePlaySpeed>('day');
+  const [timeConsoleExpanded, setTimeConsoleExpanded] = useState(false);
+
   const [stargazing, setStargazing] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Keep real-time clock reference fresh every minute
+  useEffect(() => {
+    const id = window.setInterval(() => setRealNow(new Date()), 60000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Auto-play time advancement driving real deterministic ephemeris & Zi Wei calculations
+  useEffect(() => {
+    if (!isPlayingTime) return;
+    const id = window.setInterval(() => {
+      setObservationDate((prev) => {
+        if (playSpeed === 'day') return shiftObservationDate(prev, { days: 1 });
+        if (playSpeed === 'week') return shiftObservationDate(prev, { days: 7 });
+        if (playSpeed === 'month') return shiftObservationDate(prev, { months: 1 });
+        return shiftObservationDate(prev, { years: 1 });
+      });
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [isPlayingTime, playSpeed]);
+
+  const horoscopeYear = observationDate.getFullYear();
+  const handleHoroscopeYearChange = (nextYear: number) => {
+    setObservationDate((prev) => {
+      const d = new Date(prev.getTime());
+      d.setFullYear(nextYear);
+      return d;
+    });
+  };
 
   // Escape exits full-screen immersive chart mode cleanly
   useEffect(() => {
@@ -439,17 +485,36 @@ export function App() {
     [profiles, activeProfileId]
   );
 
-  const currentSky = useMemo(() => computeCurrentSky(new Date()), []);
-
-  const horoscopeDate = useMemo(() => {
+  const handleResetToNow = useCallback(() => {
+    setIsPlayingTime(false);
     const now = new Date();
-    return new Date(horoscopeYear, now.getMonth(), now.getDate());
-  }, [horoscopeYear]);
+    setRealNow(now);
+    setObservationDate(now);
+  }, []);
+
+  const handleJumpToBirth = useCallback(() => {
+    if (!activeProfile) return;
+    setIsPlayingTime(false);
+    const [y, m, d] = activeProfile.birthDate.split('-').map(Number);
+    const [hh, mm] = (activeProfile.timeUnknown ? '12:00' : activeProfile.birthTime)
+      .split(':')
+      .map(Number);
+    if (y && m && d) {
+      setObservationDate(new Date(y, m - 1, d, hh || 12, mm || 0, 0));
+    }
+  }, [activeProfile]);
+
+  const currentSky = useMemo(() => computeCurrentSky(observationDate), [observationDate]);
+
+  const transitPlanets = useMemo(
+    () => computeSkyPlanetsAtDate(observationDate),
+    [observationDate]
+  );
 
   const ziweiChart = useMemo(() => {
     if (!activeProfile) return null;
-    return computeZiWeiChart(activeProfile, settings.ziwei, horoscopeDate);
-  }, [activeProfile, settings.ziwei, horoscopeDate]);
+    return computeZiWeiChart(activeProfile, settings.ziwei, observationDate);
+  }, [activeProfile, settings.ziwei, observationDate]);
 
   const westernChart = useMemo(() => {
     if (!activeProfile) return null;
@@ -1011,14 +1076,12 @@ export function App() {
             <hr className="hairline-divider" />
 
             <div>
-              <div className="nav-section-title">典藏與設定</div>
+              <div className="nav-section-title">典藏與知識</div>
               <div className="nav-list">
                 {(
                   [
                     ['codex', '星曜圖鑑', BookOpen],
                     ['glossary', '星象小學堂', GraduationCap],
-                    ['design-system', '視覺規範', Palette],
-                    ['settings', '排盤與檔案', Settings],
                   ] as const
                 ).map(([room, label, Icon]) => (
                   <button
@@ -1062,6 +1125,89 @@ export function App() {
 
           {/* Main Workspace Area */}
           <main className="observatory-main">
+            {/* Stage 3: Global Shared Observation Time Console (synced across Today, Chart, Synastry, Timeline) */}
+            {(activeRoom === 'today' ||
+              activeRoom === 'chart' ||
+              activeRoom === 'synastry' ||
+              activeRoom === 'timeline') && (
+              timeConsoleExpanded ? (
+                <ObservatoryTimeConsole
+                  observationDate={observationDate}
+                  realNow={realNow}
+                  activeProfile={activeProfile}
+                  isPlaying={isPlayingTime}
+                  playSpeed={playSpeed}
+                  onChangeObservationDate={setObservationDate}
+                  onTogglePlay={() => setIsPlayingTime((v) => !v)}
+                  onChangePlaySpeed={setPlaySpeed}
+                  onResetToNow={handleResetToNow}
+                  onJumpToBirth={handleJumpToBirth}
+                  onClose={() => setTimeConsoleExpanded(false)}
+                />
+              ) : (
+                <div
+                  id="global-time-dock"
+                  className={`time-dock-compact ${
+                    dateToIsoDate(observationDate) !== dateToIsoDate(realNow) ? 'is-time-traveling' : ''
+                  }`}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12.5 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--gold-champagne)', fontWeight: 500 }}>
+                      <Clock size={14} /> 全站觀測時間
+                    </span>
+                    <strong className="font-mono-num" style={{ color: 'var(--ink-ivory)' }}>
+                      {formatZhDate(dateToIsoDate(observationDate))} · {dateToTimeStr(observationDate)}
+                    </strong>
+                    <span className="tag tag-muted" style={{ fontSize: 11, padding: '1px 7px' }}>
+                      {isPlayingTime
+                        ? '推演播放中'
+                        : dateToIsoDate(observationDate) === activeProfile.birthDate
+                          ? '出生那一刻'
+                          : dateToIsoDate(observationDate) === dateToIsoDate(realNow)
+                            ? '即時真實天象'
+                            : '時間旅行觀測中'}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      id="dock-play-toggle"
+                      className={`btn btn-sm ${isPlayingTime ? 'btn-ceremony' : 'btn-ghost'}`}
+                      onClick={() => setIsPlayingTime((v) => !v)}
+                    >
+                      {isPlayingTime ? <Pause size={12} /> : <Play size={12} />}
+                      <span>{isPlayingTime ? '暫停' : '播放'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={handleResetToNow}
+                      title="返回目前真實時間"
+                    >
+                      <RotateCcw size={12} /> 現在
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={handleJumpToBirth}
+                      title="返回出生那一刻"
+                    >
+                      <Sparkles size={12} /> 出生日
+                    </button>
+                    <button
+                      type="button"
+                      id="toggle-time-console-btn"
+                      className="btn btn-sm"
+                      onClick={() => setTimeConsoleExpanded(true)}
+                    >
+                      <Clock size={12} /> 展開天文鐘
+                    </button>
+                  </div>
+                </div>
+              )
+            )}
+
             <Suspense fallback={<RoomLoadingFallback />}>
               {activeRoom === 'today' && (
                 <TodayView
@@ -1071,6 +1217,8 @@ export function App() {
                   onSaveJournalEntry={handleSaveJournalEntry}
                   onDeleteJournalEntry={handleDeleteJournalEntry}
                   onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                  observationDate={observationDate}
+                  onChangeObservationDate={setObservationDate}
                 />
               )}
 
@@ -1304,25 +1452,16 @@ export function App() {
                           {westernChart.ruleSummary}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {inspectorCollapsed && (
-                          <button
-                            type="button"
-                            id="reopen-inspector-btn"
-                            className="btn btn-sm"
-                            onClick={() => setInspectorCollapsed(false)}
-                          >
-                            <PanelRightOpen size={14} /> 展開解讀面板
-                          </button>
-                        )}
+                      {inspectorCollapsed && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={() => navigate('settings')}
+                          id="reopen-inspector-btn"
+                          className="btn btn-sm"
+                          onClick={() => setInspectorCollapsed(false)}
                         >
-                          調整流派與宮位制 →
+                          <PanelRightOpen size={14} /> 展開解讀面板
                         </button>
-                      </div>
+                      )}
                     </div>
 
                     {/* Chart Stage + Collapsible Archival Inspector */}
@@ -1333,7 +1472,7 @@ export function App() {
                             chart={ziweiChart}
                             density={density}
                             horoscopeYear={horoscopeYear}
-                            onHoroscopeYearChange={setHoroscopeYear}
+                            onHoroscopeYearChange={handleHoroscopeYearChange}
                             selectedPalaceIndex={selectedZiWeiPalaceIdx}
                             selectedStarName={selectedZiWeiStarName}
                             onSelectPalace={handleSelectZiWeiPalace}
@@ -1356,6 +1495,8 @@ export function App() {
                             onOpenGlossaryTerm={handleOpenGlossaryTerm}
                             isImmersive={density === 'immersive'}
                             onToggleImmersive={toggleImmersiveChart}
+                            transitPlanets={transitPlanets}
+                            observationLabel={formatZhDate(dateToIsoDate(observationDate))}
                           />
                         </div>
                         {!inspectorCollapsed && renderInspector()}
@@ -1368,7 +1509,7 @@ export function App() {
                               chart={ziweiChart}
                               density={density}
                               horoscopeYear={horoscopeYear}
-                              onHoroscopeYearChange={setHoroscopeYear}
+                              onHoroscopeYearChange={handleHoroscopeYearChange}
                               selectedPalaceIndex={selectedZiWeiPalaceIdx}
                               selectedStarName={selectedZiWeiStarName}
                               onSelectPalace={handleSelectZiWeiPalace}
@@ -1392,6 +1533,8 @@ export function App() {
                               onOpenGlossaryTerm={handleOpenGlossaryTerm}
                               isImmersive={density === 'immersive'}
                               onToggleImmersive={toggleImmersiveChart}
+                              transitPlanets={transitPlanets}
+                              observationLabel={formatZhDate(dateToIsoDate(observationDate))}
                             />
                           )}
                         </div>
@@ -1431,17 +1574,26 @@ export function App() {
                   onAddProfilesBatch={handleAddProfilesBatch}
                   onOpenNewProfileCeremony={() => setShowCeremony(true)}
                   onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                  observationDate={observationDate}
+                  onChangeObservationDate={setObservationDate}
                 />
               )}
 
               {activeRoom === 'timeline' && (
                 <TimelineView
                   profile={activeProfile}
+                  profiles={profiles}
                   settings={settings}
                   lifeEvents={lifeEvents}
                   onAddLifeEvent={handleAddLifeEvent}
                   onDeleteLifeEvent={handleDeleteLifeEvent}
                   onOpenGlossaryTerm={handleOpenGlossaryTerm}
+                  observationDate={observationDate}
+                  onChangeObservationDate={setObservationDate}
+                  onInspectDateInChart={(d) => {
+                    setObservationDate(d);
+                    navigate('chart');
+                  }}
                 />
               )}
 
@@ -1554,7 +1706,7 @@ export function App() {
                     chart={ziweiChart}
                     density="immersive"
                     horoscopeYear={horoscopeYear}
-                    onHoroscopeYearChange={setHoroscopeYear}
+                    onHoroscopeYearChange={handleHoroscopeYearChange}
                     selectedPalaceIndex={selectedZiWeiPalaceIdx}
                     selectedStarName={selectedZiWeiStarName}
                     onSelectPalace={handleSelectZiWeiPalace}
@@ -1577,6 +1729,8 @@ export function App() {
                     onOpenGlossaryTerm={handleOpenGlossaryTerm}
                     isImmersive
                     onToggleImmersive={toggleImmersiveChart}
+                    transitPlanets={transitPlanets}
+                    observationLabel={formatZhDate(dateToIsoDate(observationDate))}
                   />
                 </div>
                 {!inspectorCollapsed && (
@@ -1609,7 +1763,7 @@ export function App() {
                       chart={ziweiChart}
                       density="immersive"
                       horoscopeYear={horoscopeYear}
-                      onHoroscopeYearChange={setHoroscopeYear}
+                      onHoroscopeYearChange={handleHoroscopeYearChange}
                       selectedPalaceIndex={selectedZiWeiPalaceIdx}
                       selectedStarName={selectedZiWeiStarName}
                       onSelectPalace={handleSelectZiWeiPalace}
@@ -1633,6 +1787,8 @@ export function App() {
                       onOpenGlossaryTerm={handleOpenGlossaryTerm}
                       isImmersive
                       onToggleImmersive={toggleImmersiveChart}
+                      transitPlanets={transitPlanets}
+                      observationLabel={formatZhDate(dateToIsoDate(observationDate))}
                     />
                   )}
                 </div>

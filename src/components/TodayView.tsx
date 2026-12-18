@@ -17,6 +17,8 @@ import type {
   JournalAlignment,
   JournalEntry,
 } from '../types/archive';
+import { formatZhDate } from '../utils/formatters';
+import { dateToIsoDate } from './ObservatoryTimeConsole';
 import { TermHint } from './TermHint';
 
 interface TodayViewProps {
@@ -26,6 +28,8 @@ interface TodayViewProps {
   onSaveJournalEntry: (entry: JournalEntry) => void;
   onDeleteJournalEntry: (id: string) => void;
   onOpenGlossaryTerm: (termId: string) => void;
+  observationDate?: Date;
+  onChangeObservationDate?: (next: Date) => void;
 }
 
 const ALIGNMENT_OPTIONS: Array<{ id: JournalAlignment; label: string }> = [
@@ -83,8 +87,23 @@ export function TodayView({
   onSaveJournalEntry,
   onDeleteJournalEntry,
   onOpenGlossaryTerm,
+  observationDate,
+  onChangeObservationDate,
 }: TodayViewProps) {
-  const [selectedDate, setSelectedDate] = useState<string>(() => todayIsoDate());
+  const [localDate, setLocalDate] = useState<string>(() => todayIsoDate());
+  const selectedDate = observationDate ? dateToIsoDate(observationDate) : localDate;
+
+  const setSelectedDate = (nextIso: string) => {
+    setLocalDate(nextIso);
+    if (onChangeObservationDate) {
+      const [y, m, d] = nextIso.split('-').map(Number);
+      if (y && m && d) {
+        const base = observationDate ? new Date(observationDate.getTime()) : new Date();
+        base.setFullYear(y, m - 1, d);
+        onChangeObservationDate(base);
+      }
+    }
+  };
 
   const daily = useMemo(
     () => computeDailyObservatory(profile, settings, selectedDate),
@@ -169,7 +188,7 @@ export function TodayView({
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => setSelectedDate((d) => shiftIsoDate(d, -1))}
+            onClick={() => setSelectedDate(shiftIsoDate(selectedDate, -1))}
           >
             <ChevronLeft size={14} /> 前一日
           </button>
@@ -189,7 +208,7 @@ export function TodayView({
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => setSelectedDate((d) => shiftIsoDate(d, 1))}
+            onClick={() => setSelectedDate(shiftIsoDate(selectedDate, 1))}
           >
             後一日 <ChevronRight size={14} />
           </button>
@@ -209,7 +228,7 @@ export function TodayView({
           <MoonPhaseDisc phaseAngle={daily.moonPhase.angle} />
           <div>
             <div className="eyebrow">
-              {selectedDate} · {daily.moonPhase.name}（照度 {daily.moonPhase.illuminationPercent}%）
+              {formatZhDate(selectedDate)} · {daily.moonPhase.name}（照度 {daily.moonPhase.illuminationPercent}%）
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
               {sun && (

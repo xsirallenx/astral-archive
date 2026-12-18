@@ -1665,6 +1665,160 @@
 }
 
 /* ==========================================================================
+   Stage 3 — Global Shared Observation Time Console & Constellation Upgrades
+   ========================================================================== */
+
+.time-dock-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--brass-hairline);
+  background:
+    linear-gradient(90deg, rgba(223, 196, 141, 0.055), rgba(11, 17, 31, 0.84) 45%, rgba(127, 178, 217, 0.05));
+}
+
+.time-dock-compact.is-time-traveling {
+  border-color: rgba(223, 196, 141, 0.46);
+  box-shadow: 0 0 22px rgba(223, 196, 141, 0.09);
+}
+
+.time-console-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.time-console-dial-col {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.astro-clock-dial {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 12px rgba(223, 196, 141, 0.14));
+}
+
+.time-console-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.time-three-way-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.time-ref-item.is-primary {
+  color: var(--ink-ivory);
+}
+
+.time-ref-sep {
+  opacity: 0.35;
+}
+
+.time-console-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1.3 1 460px;
+  min-width: 0;
+}
+
+.time-console-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.time-input-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-scrubber-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding-top: 2px;
+}
+
+/* Constellation Star Network Enhancements */
+.constellation-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.constellation-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--brass-hairline);
+  background:
+    radial-gradient(ellipse 68% 60% at 50% 48%, rgba(22, 34, 62, 0.45), rgba(5, 8, 17, 0.94) 76%);
+}
+
+.constellation-stage.is-panning {
+  cursor: grabbing;
+}
+
+.constellation-dossier {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline-mid);
+  background: rgba(9, 15, 29, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.color-dot-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.color-dot-btn.is-active {
+  border-color: #fff6e0;
+  transform: scale(1.16);
+}
+
+.group-chip-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ==========================================================================
    Design System Showcase & Settings Pages
    ========================================================================== */
 
