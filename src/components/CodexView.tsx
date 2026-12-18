@@ -246,7 +246,7 @@ export function CodexView({ profile, settings }: CodexViewProps) {
         </div>
       </div>
 
-      {/* Master-Detail Codex Layout */}
+      {/* Master-Detail Monograph Exhibition Layout */}
       <div className="workspace-grid">
         <div className="codex-grid">
           {filtered.map((item) => {
@@ -257,8 +257,10 @@ export function CodexView({ profile, settings }: CodexViewProps) {
                 type="button"
                 className={`codex-card ${item.inChartNote ? 'is-in-chart' : ''}`}
                 style={{
-                  borderColor: isSel ? 'var(--brass-hairline-strong)' : undefined,
-                  boxShadow: isSel ? '0 0 0 1px rgba(223,196,141,0.35)' : undefined,
+                  background: isSel ? 'var(--bg-folio-elevated)' : undefined,
+                  boxShadow: isSel
+                    ? 'inset 3px 0 0 var(--gold-bright), 0 18px 40px rgba(2, 5, 13, 0.55)'
+                    : undefined,
                 }}
                 onClick={() => setSelectedId(item.id)}
               >
@@ -266,35 +268,36 @@ export function CodexView({ profile, settings }: CodexViewProps) {
                   <span
                     className="astro-glyph font-serif-zh"
                     style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: '50%',
-                      border: '1px solid var(--brass-hairline-mid)',
-                      background: 'rgba(223,196,141,0.1)',
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                      background: 'rgba(223, 196, 141, 0.13)',
                       color: 'var(--gold-bright)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 16,
+                      fontSize: 19,
                     }}
                   >
                     {item.emblem}
                   </span>
-                  <span className="tag tag-muted">{item.categoryLabel}</span>
+                  <span style={{ fontSize: 11.5, color: 'var(--ink-muted)', letterSpacing: '0.06em' }}>
+                    {item.categoryLabel}
+                  </span>
                 </div>
 
                 <div>
-                  <div className="font-serif-zh" style={{ fontSize: 16, fontWeight: 600, color: 'var(--ink-ivory)' }}>
+                  <div className="font-serif-zh" style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink-ivory)', letterSpacing: '0.04em' }}>
                     {item.entry.title}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 3 }}>
                     {item.entry.subtitle}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                   {item.entry.keywords.slice(0, 3).map((kw) => (
-                    <span key={kw} className="tag tag-muted" style={{ fontSize: 10 }}>
+                    <span key={kw} className="tag tag-muted" style={{ fontSize: 10.5 }}>
                       {kw}
                     </span>
                   ))}
@@ -304,13 +307,12 @@ export function CodexView({ profile, settings }: CodexViewProps) {
                   <div
                     style={{
                       marginTop: 'auto',
-                      paddingTop: 6,
-                      borderTop: '1px dashed rgba(223,196,141,0.18)',
-                      fontSize: 11,
+                      paddingTop: 8,
+                      fontSize: 11.5,
                       color: 'var(--gold-champagne)',
                     }}
                   >
-                    <Sparkles size={10} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                    <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: 5 }} />
                     {item.inChartNote}
                   </div>
                 )}
@@ -319,20 +321,20 @@ export function CodexView({ profile, settings }: CodexViewProps) {
           })}
         </div>
 
-        {/* Right Detail Specimen Card */}
+        {/* Right Monograph Specimen Folio */}
         {activeItem && (
-          <aside className="folio-panel folio-fiducial inspector-panel animate-enter">
+          <aside className="folio-panel inspector-panel animate-enter">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="eyebrow">
                 <BookOpen size={11} style={{ verticalAlign: '-1px', marginRight: 5 }} />
-                CODEX ENTRY · 圖鑑詳解
+                典藏圖鑑詳解
               </span>
               <span className="tag">{activeItem.categoryLabel}</span>
             </div>
 
             <div>
               <h2 className="inspector-title">
-                <span className="astro-glyph" style={{ marginRight: 6 }}>
+                <span className="astro-glyph" style={{ marginRight: 8 }}>
                   {activeItem.emblem}
                 </span>
                 {activeItem.entry.title}
@@ -355,8 +357,6 @@ export function CodexView({ profile, settings }: CodexViewProps) {
               ))}
             </div>
 
-            <hr className="hairline-divider" />
-
             <div className="inspector-section">
               <div className="inspector-section-heading">核心象意與原型</div>
               <p className="inspector-body">{activeItem.entry.summary}</p>
@@ -373,7 +373,7 @@ export function CodexView({ profile, settings }: CodexViewProps) {
             </div>
 
             <div className="inspector-reflection">
-              <div className="inspector-reflection-label">SELF-INQUIRY · 延伸思考</div>
+              <div className="inspector-reflection-label">延伸自我思考</div>
               <p className="inspector-reflection-intro">{activeItem.entry.reflectionIntro}</p>
               <p style={{ fontWeight: 500 }}>{activeItem.entry.reflection}</p>
               <div className="reflection-examples-wrap">

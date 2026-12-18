@@ -1148,7 +1148,7 @@ export function App() {
             <button
               type="button"
               id="open-ceremony-btn"
-              className="btn btn-sm"
+              className="btn btn-ceremony btn-sm"
               onClick={() => setShowCeremony(true)}
               title="重溫開場天球儀式或建立新人物"
             >

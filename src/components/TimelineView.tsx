@@ -1033,7 +1033,7 @@ export function TimelineView({
           </div>
 
           <div>
-            <button type="submit" id="add-life-event-btn" className="btn">
+            <button type="submit" id="add-life-event-btn" className="btn btn-ceremony btn-sm">
               <Plus size={14} /> 新增人生事件至時間軸
             </button>
           </div>
@@ -1042,12 +1042,12 @@ export function TimelineView({
         {allProfileEventCount > 0 && (
           <>
             <hr className="hairline-divider" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <div className="eyebrow">
                   已典藏的人生事件（{profileEvents.length} · 點擊立即回溯當日星象與全站時間）
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   <button
                     type="button"
                     className={`filter-pill ${categoryFilter === 'all' ? 'is-on' : ''}`}
@@ -1070,7 +1070,7 @@ export function TimelineView({
                 </div>
               </div>
 
-              <div className="inspector-list">
+              <div className="life-event-scroll">
                 {profileEvents.map((ev) => {
                   const relatedNames = (ev.relatedProfileIds ?? [])
                     .map((rid) => profiles.find((p) => p.id === rid)?.name)
@@ -1079,11 +1079,8 @@ export function TimelineView({
                   return (
                     <div
                       key={ev.id}
-                      className={`synastry-aspect-row ${isCurrentDate ? 'is-highlighted' : ''}`}
-                      style={{
-                        cursor: 'pointer',
-                        borderColor: isCurrentDate ? 'var(--brass-hairline-strong)' : undefined,
-                      }}
+                      className={`synastry-aspect-row life-event-node ${isCurrentDate ? 'is-highlighted' : ''}`}
+                      style={{ cursor: 'pointer' }}
                       onClick={() => handleJumpYear(Number(ev.date.slice(0, 4)), ev.date)}
                     >
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

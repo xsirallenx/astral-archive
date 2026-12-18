@@ -495,7 +495,7 @@ export function RosterView({
             </button>
           </div>
 
-          <button type="button" className="btn btn-sm" onClick={onOpenNewProfileCeremony}>
+          <button type="button" className="btn btn-ceremony btn-sm" onClick={onOpenNewProfileCeremony}>
             <Plus size={14} /> 新增人物
           </button>
 
@@ -512,14 +512,14 @@ export function RosterView({
         </div>
       </div>
 
-      {/* Shared Search, Multi-Group Star Cluster Filter & Create Group Bar (applies to BOTH Card & Constellation views) */}
+      {/* Shared Search, Multi-Group Star Cluster Filter & Create Group Bar */}
       <div
-        className="folio-panel"
+        className="folio-panel surface-warm"
         style={{
-          padding: '12px 16px',
+          padding: '16px 20px',
           display: 'flex',
           flexDirection: 'column',
-          gap: 10,
+          gap: 12,
         }}
       >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -533,7 +533,7 @@ export function RosterView({
               type="text"
               id="roster-search-input"
               className="field-input"
-              style={{ paddingLeft: 32, paddingTop: 7, paddingBottom: 7, fontSize: 13 }}
+              style={{ paddingLeft: 32, paddingTop: 8, paddingBottom: 8, fontSize: 13 }}
               placeholder="搜尋姓名、星群標籤、太陽星座、紫微主星或備註..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -548,7 +548,7 @@ export function RosterView({
               type="text"
               id="new-star-group-input"
               className="field-input"
-              style={{ width: 155, padding: '6px 10px', fontSize: 12.5 }}
+              style={{ width: 162, padding: '7px 11px', fontSize: 12.5 }}
               placeholder="建立新星群（如樂團）"
               value={newGroupInput}
               onChange={(e) => setNewGroupInput(e.target.value)}
@@ -588,7 +588,7 @@ export function RosterView({
       </div>
 
       {/* =================================================================
-          Mode A: Card Archive View
+          Mode A: Art Catalogue Archive Plates
          ================================================================= */}
       {displayMode === 'cards' && (
         <div className="roster-grid">
@@ -600,19 +600,19 @@ export function RosterView({
               return (
                 <article
                   key={profile.id}
-                  className={`folio-panel folio-fiducial roster-card ${isCurrent ? 'is-current' : ''}`}
+                  className={`folio-panel roster-card ${isCurrent ? 'is-current' : ''}`}
                 >
                   <div className="roster-card-head">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                       <span
                         className="profile-avatar-dot"
-                        style={{ width: 34, height: 34, fontSize: 14, background: profile.avatarTint }}
+                        style={{ width: 40, height: 40, fontSize: 16, borderRadius: 10, background: profile.avatarTint }}
                       >
                         {profile.name.slice(0, 1)}
                       </span>
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 17 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                          <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 20, letterSpacing: '0.06em' }}>
                             {profile.name}
                           </h2>
                           {profile.relationTag && <span className="tag">{profile.relationTag}</span>}
@@ -684,13 +684,13 @@ export function RosterView({
                     </p>
                   )}
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
                     <button
                       type="button"
                       className="btn btn-sm"
                       onClick={() => onSelectProfile(profile.id)}
                     >
-                      <Compass size={13} /> {isCurrent ? '查看個人命盤' : '切換觀測此人'}
+                      <Compass size={13} /> {isCurrent ? '查看命盤' : '切換觀測'}
                     </button>
 
                     {partnerCandidate && (
@@ -727,6 +727,7 @@ export function RosterView({
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
+                        style={{ marginLeft: 'auto', padding: '6px 8px' }}
                         onClick={() => onDeleteProfile(profile.id)}
                         aria-label={`刪除 ${profile.name}`}
                       >
@@ -999,11 +1000,10 @@ export function RosterView({
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 10,
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--brass-hairline)',
-              background: 'rgba(7, 11, 22, 0.78)',
+              gap: 12,
+              padding: '16px 18px',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--bg-recessed)',
             }}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>

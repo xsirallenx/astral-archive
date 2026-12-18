@@ -424,10 +424,9 @@ export function InspectorPanel({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    padding: '6px 8px',
+                    padding: '7px 10px',
                     borderRadius: 'var(--radius-xs)',
-                    background: 'rgba(8,13,25,0.55)',
-                    border: '1px solid var(--brass-hairline)',
+                    background: 'rgba(8, 13, 24, 0.56)',
                     fontSize: 12,
                   }}
                 >
@@ -470,7 +469,7 @@ export function InspectorPanel({
     const mutagenEntry = star.mutagen ? ZIWEI_MUTAGEN_KNOWLEDGE[star.mutagen] : null;
 
     return (
-      <aside className="folio-panel folio-fiducial inspector-panel animate-enter" aria-label="星曜解讀">
+      <aside className="folio-panel inspector-panel animate-enter" aria-label="星曜解讀">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
           <span className="eyebrow">紫微星曜解讀</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -500,8 +499,6 @@ export function InspectorPanel({
           ))}
         </div>
 
-        <hr className="hairline-divider" />
-
         {/* Dynamic Star-in-Palace Contextual Synthesis */}
         <div className="inspector-synthesis-box">
           <strong style={{ color: 'var(--gold-bright)' }}>
@@ -530,11 +527,10 @@ export function InspectorPanel({
         {mutagenEntry && (
           <div
             style={{
-              padding: '11px 13px',
+              padding: '13px 15px',
               borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--brass-hairline-mid)',
-              background: 'rgba(223, 196, 141, 0.065)',
-              fontSize: 12,
+              background: 'rgba(223, 196, 141, 0.09)',
+              fontSize: 12.5,
               display: 'flex',
               flexDirection: 'column',
               gap: 6,

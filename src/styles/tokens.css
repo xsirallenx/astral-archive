@@ -1,79 +1,107 @@
 /* ==========================================================================
-   星籍 Astral Archive — Design Tokens
-   Aesthetic: Royal Observatory × Cosmic Observatory × Private Archival Folio
+   星籍 Astral Archive — Tonal Architecture & Museum Observatory Tokens
+   Core Principle: 「線條用來表達關係，色塊用來建立空間。」
    ========================================================================== */
 
 :root {
-  /* Cosmic Ink & Archival Night Surfaces */
-  --bg-void: #050811;
-  --bg-observatory: #090e1b;
-  --bg-folio: #0e1526;
-  --bg-folio-elevated: #131c31;
-  --bg-folio-warm: #171e2f;
-  --bg-glass: rgba(13, 20, 36, 0.78);
-  --bg-glass-strong: rgba(11, 17, 31, 0.9);
-  --bg-parchment-tint: rgba(235, 224, 200, 0.035);
+  /* ── Layered Low-Saturation Tonal Surfaces (No Border Dependency) ── */
+  --bg-void: #060912;               /* Deepest cosmic backdrop */
+  --bg-observatory: #0a101d;        /* Navigation chamber (topbar / sidebar) */
+  --bg-folio: #101829;              /* Primary deep-indigo content monolith */
+  --bg-folio-elevated: #172136;     /* Raised interactive surface / drawer */
+  --bg-folio-warm: #1a1f2d;         /* Warm charcoal-bronze editorial band */
+  --bg-velvet: #15192c;             /* Dusk plum-indigo secondary chamber */
+  --bg-cypress: #0f1c22;            /* Deep ink-green / cypress Eastern chamber */
+  --bg-recessed: #080d18;           /* Recessed instrument tray & input well */
+  --bg-glass: rgba(16, 24, 41, 0.88);
+  --bg-glass-strong: rgba(11, 16, 29, 0.96);
+  --bg-parchment-tint: rgba(235, 224, 200, 0.04);
 
-  /* Champagne Gold & Antique Brass */
+  /* Tonal Surface Fill Tokens (for hover / active / subtle blocks) */
+  --fill-subtle: rgba(236, 228, 212, 0.042);
+  --fill-soft: rgba(236, 228, 212, 0.078);
+  --fill-hover: rgba(223, 196, 141, 0.13);
+  --fill-active: rgba(223, 196, 141, 0.2);
+
+  /* ── Champagne Gold & Antique Bronze ── */
   --gold-champagne: #dfc48d;
-  --gold-bright: #efe0bc;
-  --brass-antique: #b08d55;
+  --gold-bright: #f2e5c6;
+  --gold-solid-hover: #ebd3a2;
+  --brass-antique: #b6945c;
   --brass-deep: #7a6037;
-  --brass-hairline: rgba(223, 196, 141, 0.16);
-  --brass-hairline-mid: rgba(223, 196, 141, 0.34);
-  --brass-hairline-strong: rgba(223, 196, 141, 0.62);
-  --gold-wash: rgba(223, 196, 141, 0.08);
-  --gold-wash-strong: rgba(223, 196, 141, 0.16);
+  --brass-hairline: rgba(223, 196, 141, 0.14);
+  --brass-hairline-mid: rgba(223, 196, 141, 0.3);
+  --brass-hairline-strong: rgba(223, 196, 141, 0.56);
+  --gold-wash: rgba(223, 196, 141, 0.085);
+  --gold-wash-strong: rgba(223, 196, 141, 0.17);
 
-  /* Warm Archival Text Hierarchy (enhanced WCAG contrast) */
-  --ink-ivory: #f5efe3;
-  --ink-secondary: #dad2c2;
-  --ink-muted: #b3ab9c;
-  --ink-subtle: #8b8579;
+  /* ── Dual Synastry Representative Palette ── */
+  --person-a: #dfc48d;
+  --person-a-surface: rgba(223, 196, 141, 0.11);
+  --person-b: #82b4d9;
+  --person-b-surface: rgba(130, 180, 217, 0.11);
 
-  /* Muted Celestial Element & Semantic Tones (low-saturation, never neon) */
-  --elem-fire: #c87b67;
-  --elem-earth: #c4a46a;
-  --elem-air: #89a5bf;
-  --elem-water: #6e9b9b;
+  /* ── Warm Archival Ink Hierarchy (High Contrast) ── */
+  --ink-ivory: #f4eee1;
+  --ink-secondary: #d7cfc0;
+  --ink-muted: #a69f91;
+  --ink-subtle: #7f796e;
+  --ink-on-gold: #0b0f1b;
 
-  /* Zi Wei Four Transformations (四化) — Mineral Pigment Palette */
+  /* ── Low-Saturation Mineral Element Tones ── */
+  --elem-fire: #c97f6a;
+  --elem-earth: #c5a66c;
+  --elem-air: #89a7c2;
+  --elem-water: #6f9e9e;
+
+  /* ── Zi Wei Four Transformations (四化) — Mineral Pigments ── */
   --mutagen-lu: #88b392;    /* 化祿：礦石青綠 */
   --mutagen-quan: #d39c64;  /* 化權：古銅琥珀 */
   --mutagen-ke: #88a4c2;    /* 化科：青金石藍 */
   --mutagen-ji: #c8736d;    /* 化忌：硃砂暗紅 */
 
-  /* Aspect Geometry Tones */
+  /* ── Aspect Geometry Tones ── */
   --aspect-fusion: #dfc48d;
   --aspect-soft: #85a4bc;
   --aspect-hard: #c5786c;
 
-  /* Typography */
+  /* ── Typography Scale & Families ── */
   --font-display: 'Cormorant Garamond', 'Noto Serif TC', 'Songti TC', Georgia, serif;
   --font-serif-zh: 'Noto Serif TC', 'Cormorant Garamond', 'Songti TC', serif;
   --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Radii & Spacing */
-  --radius-xs: 3px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  /* ── Radii & Editorial Spacing Rhythm ── */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-full: 999px;
 
-  /* Elevation & Shadows */
-  --shadow-folio: 0 18px 50px rgba(2, 5, 12, 0.58), inset 0 1px 0 rgba(239, 224, 188, 0.06);
-  --shadow-card: 0 10px 28px rgba(3, 6, 15, 0.42);
-  --shadow-glow-gold: 0 0 28px rgba(223, 196, 141, 0.12);
+  --space-section: 28px;
+  --space-panel-y: 26px;
+  --space-panel-x: 28px;
 
-  /* Motion Timing */
+  /* ── Elevation & Ambient Light (Tonal Depth Instead of Strokes) ── */
+  --shadow-folio:
+    0 22px 54px rgba(2, 5, 13, 0.48),
+    inset 0 1px 0 rgba(244, 238, 225, 0.048);
+  --shadow-card:
+    0 12px 32px rgba(2, 5, 13, 0.36),
+    inset 0 1px 0 rgba(244, 238, 225, 0.04);
+  --shadow-float:
+    0 28px 64px rgba(1, 3, 10, 0.72),
+    inset 0 1px 0 rgba(244, 238, 225, 0.07);
+  --shadow-glow-gold: 0 8px 30px rgba(223, 196, 141, 0.22);
+
+  /* ── Celestial Motion Timing ── */
   --ease-celestial: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-orbital: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-fast: 180ms;
-  --dur-mid: 340ms;
-  --dur-ceremony: 900ms;
+  --dur-fast: 200ms;
+  --dur-mid: 380ms;
+  --dur-ceremony: 920ms;
 
-  /* Layout Metrics */
-  --topbar-height: 60px;
-  --sidebar-width: 224px;
+  /* ── Shell Layout Metrics ── */
+  --topbar-height: 64px;
+  --sidebar-width: 220px;
 }

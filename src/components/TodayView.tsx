@@ -440,61 +440,99 @@ export function TodayView({
         </div>
       )}
 
-      {/* Hero Celestial Summary Card */}
+      {/* Hero Celestial Panorama Showcase */}
       {viewTab === 'daily' && (
         <>
-          <section className="folio-panel folio-fiducial phase2-hero">
-        <div className="today-hero-left">
-          <MoonPhaseDisc phaseAngle={daily.moonPhase.angle} />
-          <div>
-            <div className="eyebrow">
-              {formatZhDate(selectedDate)} · {daily.moonPhase.name}（照度 {daily.moonPhase.illuminationPercent}%）
+          <section className="today-panorama-hero">
+            <div className="today-hero-left">
+              <MoonPhaseDisc phaseAngle={daily.moonPhase.angle} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="eyebrow">
+                  {formatZhDate(selectedDate)} · 月面照度 {daily.moonPhase.illuminationPercent}%
+                </div>
+                <div
+                  className="font-serif-zh"
+                  style={{
+                    fontSize: 'clamp(22px, 2.5vw, 30px)',
+                    fontWeight: 600,
+                    color: 'var(--ink-ivory)',
+                    letterSpacing: '0.08em',
+                    lineHeight: 1.25,
+                  }}
+                >
+                  {daily.moonPhase.name}
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: '6px 14px',
+                    fontSize: 13,
+                    color: 'var(--ink-secondary)',
+                    marginTop: 2,
+                  }}
+                >
+                  {sun && (
+                    <span>
+                      <span className="astro-glyph" style={{ color: 'var(--gold-champagne)' }}>☉</span>{' '}
+                      太陽 <strong style={{ color: 'var(--ink-ivory)', fontWeight: 500 }}>{sun.sign.name}</strong>{' '}
+                      <span className="font-mono-num" style={{ color: 'var(--ink-muted)' }}>{sun.formattedDegree}</span>
+                    </span>
+                  )}
+                  {moon && (
+                    <span>
+                      <span className="astro-glyph" style={{ color: 'var(--gold-champagne)' }}>☽</span>{' '}
+                      月亮 <strong style={{ color: 'var(--ink-ivory)', fontWeight: 500 }}>{moon.sign.name}</strong>{' '}
+                      <span className="font-mono-num" style={{ color: 'var(--ink-muted)' }}>{moon.formattedDegree}</span>
+                    </span>
+                  )}
+                  <span>
+                    紫微流日{' '}
+                    <strong style={{ color: 'var(--gold-bright)', fontWeight: 500 }}>
+                      {formatPalaceTitle(daily.dailyPalaceName)}
+                    </strong>
+                  </span>
+                  {daily.retrogradePlanets.length > 0 ? (
+                    <span className="tag tag-warning">
+                      ℞ 逆行：{daily.retrogradePlanets.map((p) => p.name).join('・')}
+                    </span>
+                  ) : (
+                    <span style={{ color: 'var(--ink-muted)', fontSize: 12.5 }}>主要行星皆順行</span>
+                  )}
+                </div>
+                <p className="today-quote">「{daily.reflectionLine}」</p>
+              </div>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {sun && (
-                <span className="tag">
-                  <span className="astro-glyph">☉</span> 太陽 {sun.sign.name} {sun.formattedDegree}
-                </span>
-              )}
-              {moon && (
-                <span className="tag">
-                  <span className="astro-glyph">☽</span> 月亮 {moon.sign.name} {moon.formattedDegree}
-                </span>
-              )}
-              <span className="tag">紫微流日：{formatPalaceTitle(daily.dailyPalaceName)}</span>
-              {daily.retrogradePlanets.length > 0 ? (
-                <span className="tag tag-warning">
-                  ℞ 逆行中：{daily.retrogradePlanets.map((p) => p.name).join('・')}
-                </span>
-              ) : (
-                <span className="tag tag-muted">今日主要行星皆為順行</span>
-              )}
-            </div>
-            <p className="today-quote">「{daily.reflectionLine}」</p>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* Three Curated Daily Observation Themes */}
+      {/* Three Curated Daily Observation Themes — Distinct Tonal Surfaces */}
       <section className="phase2-grid-3" aria-label="今日觀察主題">
-        {daily.themes.map((t) => (
-          <article key={t.title} className="folio-panel phase2-card">
+        {daily.themes.map((t, idx) => (
+          <article
+            key={t.title}
+            className={`folio-panel phase2-card ${
+              idx === 1 ? 'surface-velvet' : idx === 2 ? 'surface-cypress' : ''
+            }`}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span className="eyebrow">今日觀測主題</span>
-              <span className="tag font-mono-num">{t.source}</span>
+              <span className="font-mono-num" style={{ fontSize: 11.5, color: 'var(--brass-antique)' }}>
+                {t.source}
+              </span>
             </div>
-            <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 16, color: 'var(--gold-bright)' }}>
+            <h2 className="font-serif-zh" style={{ margin: 0, fontSize: 17.5, color: 'var(--gold-bright)', lineHeight: 1.4 }}>
               {t.title}
             </h2>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-secondary)', lineHeight: 1.8 }}>
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-secondary)', lineHeight: 1.85 }}>
               {t.note}
             </p>
           </article>
         ))}
       </section>
 
-      {/* Dual Ephemeris Row: Today's Sky vs Personal Transits + Zi Wei Daily */}
-      <div className="phase2-grid-2">
+      {/* Asymmetric Editorial Row: Today's Sky Ledger vs Personal Transits & Zi Wei Daily */}
+      <div className="phase2-grid-asymmetric">
         {/* Left: Today's Real Planetary Positions & Sky Aspects */}
         <section className="folio-panel phase2-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>

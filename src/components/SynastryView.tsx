@@ -1352,23 +1352,23 @@ export function SynastryView({
                           {formatPalaceTitle(palaceName)}對照
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                          <div>
-                            <div style={{ fontSize: 12, color: PERSON_A_COLOR }}>
+                          <div className="synastry-person-a-block" style={{ padding: '10px 12px' }}>
+                            <div style={{ fontSize: 12, color: PERSON_A_COLOR, fontWeight: 500 }}>
                               {synastry.profileA.name}（{pA?.heavenlyStem}
                               {pA?.earthlyBranch}）
                             </div>
-                            <div style={{ color: 'var(--ink-ivory)', marginTop: 2 }}>
+                            <div style={{ color: 'var(--ink-ivory)', marginTop: 4, fontFamily: 'var(--font-serif-zh)', fontSize: 13.5 }}>
                               {pA && pA.majorStars.length > 0
                                 ? pA.majorStars.map((s) => `${s.name}${s.brightness ? `(${s.brightness})` : ''}`).join('・')
                                 : '空宮（借對宮）'}
                             </div>
                           </div>
-                          <div>
-                            <div style={{ fontSize: 12, color: PERSON_B_COLOR }}>
+                          <div className="synastry-person-b-block" style={{ padding: '10px 12px' }}>
+                            <div style={{ fontSize: 12, color: PERSON_B_COLOR, fontWeight: 500 }}>
                               {synastry.profileB.name}（{pB?.heavenlyStem}
                               {pB?.earthlyBranch}）
                             </div>
-                            <div style={{ color: 'var(--ink-ivory)', marginTop: 2 }}>
+                            <div style={{ color: 'var(--ink-ivory)', marginTop: 4, fontFamily: 'var(--font-serif-zh)', fontSize: 13.5 }}>
                               {pB && pB.majorStars.length > 0
                                 ? pB.majorStars.map((s) => `${s.name}${s.brightness ? `(${s.brightness})` : ''}`).join('・')
                                 : '空宮（借對宮）'}

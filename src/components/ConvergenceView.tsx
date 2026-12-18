@@ -343,25 +343,25 @@ export function ConvergenceView({ profile, settings }: ConvergenceViewProps) {
       </div>
 
       {/* Shared Focus, Theoretical Difference & Guided Reflection */}
-      <section className="folio-panel phase2-card">
+      <section className="folio-panel surface-warm phase2-card">
         <div className="phase2-grid-2">
           <div className="inspector-synthesis-box">
-            <div className="eyebrow" style={{ marginBottom: 5 }}>
+            <div className="eyebrow" style={{ marginBottom: 6 }}>
               <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} />
               兩套系統共同關注的主題
             </div>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8 }}>{theme.sharedFocus}</p>
+            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.85 }}>{theme.sharedFocus}</p>
           </div>
           <div className="inspector-tip-box">
-            <div className="eyebrow" style={{ marginBottom: 5 }}>
+            <div className="eyebrow" style={{ marginBottom: 6 }}>
               理論切角與架構差異
             </div>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8 }}>{theme.theoreticalDifference}</p>
+            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.85 }}>{theme.theoreticalDifference}</p>
           </div>
         </div>
 
         <div className="inspector-reflection">
-          <div className="inspector-reflection-label">CONVERGENCE REFLECTION · 雙重視角反思</div>
+          <div className="inspector-reflection-label">雙重視角反思</div>
           <p className="inspector-reflection-intro">
             不必強求東西方說出完全一樣的答案，兩種視角交會之處往往能帶來最有趣的自我覺察：
           </p>
